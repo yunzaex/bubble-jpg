@@ -92,7 +92,8 @@ for (const path of ['/', '/?debug=false']) {
             const [left, right] = frame.hands
             const [face] = frame.faces
             if (left?.length === 21 && right?.length === 21 && face?.length === 478 &&
-                [left[0], right[0], face[0]].every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) {
+                [left[0], right[0], face[0]].every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)) &&
+                Number.isFinite(frame.mouthScores?.pucker) && Number.isFinite(frame.mouthScores?.funnel)) {
               document.documentElement.dataset.receivedLandmarks = 'true'
             }
           }, onError)
@@ -104,6 +105,7 @@ for (const path of ['/', '/?debug=false']) {
     await expect(page.locator('html')).toHaveAttribute('data-received-landmarks', 'true', { timeout: 25_000 })
     const canvas = page.getByRole('button', { name: 'Make a bubble' })
     await expect(page.getByLabel(debugLabel)).toHaveCount(0)
+    await expect(page.getByLabel('Gesture tracking')).toHaveCount(0)
     await expect(canvas).not.toHaveAttribute('data-debug-hands', 'true')
     await expect(canvas).not.toHaveAttribute('data-debug-faces', 'true')
   })
@@ -118,6 +120,7 @@ test('does not display diagnostics in the production build with debug requested'
   await expect(page.getByRole('button', { name: 'Retry tracking' })).toHaveCount(0)
   const canvas = page.getByRole('button', { name: 'Make a bubble' })
   await expect(page.getByLabel(debugLabel)).toHaveCount(0)
+  await expect(page.getByLabel('Gesture tracking')).toHaveCount(0)
   await expect(canvas).not.toHaveAttribute('data-debug-hands', 'true')
   await expect(canvas).not.toHaveAttribute('data-debug-faces', 'true')
 })

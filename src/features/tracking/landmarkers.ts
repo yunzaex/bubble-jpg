@@ -15,6 +15,10 @@ const INTERVAL_MS = 1000 / 15
 export interface LandmarkFrame {
   hands: NormalizedLandmark[][]
   faces: NormalizedLandmark[][]
+  handedness: (string | undefined)[]
+  mouthScores?: { pucker: number; funnel: number }
+  timestamp: number
+  aspectRatio: number
   milliseconds: number
 }
 
@@ -40,6 +44,7 @@ export async function loadLandmarkers(signal: AbortSignal) {
       baseOptions: { modelAssetPath: `${MODEL_ROOT}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`, delegate: 'CPU' },
       runningMode: 'VIDEO',
       numFaces: 1,
+      outputFaceBlendshapes: true,
     })
   } catch (error) {
     hand.close()
@@ -87,9 +92,21 @@ export function runTracking(
         }
         const start = performance.now()
         context.drawImage(video, 0, 0, width, height)
-        const hands = hand.detectForVideo(snapshot, now).landmarks
-        const faces = face.detectForVideo(snapshot, now).faceLandmarks
-        onFrame({ hands, faces, milliseconds: performance.now() - start })
+        const hands = hand.detectForVideo(snapshot, now)
+        const faces = face.detectForVideo(snapshot, now)
+        const milliseconds = performance.now() - start
+        const blendshapes = faces.faceBlendshapes[0]?.categories
+        const pucker = blendshapes?.find((category) => category.categoryName === 'mouthPucker')?.score
+        const funnel = blendshapes?.find((category) => category.categoryName === 'mouthFunnel')?.score
+        onFrame({
+          hands: hands.landmarks,
+          faces: faces.faceLandmarks,
+          handedness: hands.handedness.map((categories) => categories[0]?.categoryName),
+          mouthScores: pucker !== undefined && funnel !== undefined ? { pucker, funnel } : undefined,
+          timestamp: now,
+          aspectRatio: width / height,
+          milliseconds,
+        })
       } catch (error) {
         onError(error)
         return

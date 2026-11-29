@@ -1,5 +1,6 @@
 import { coverFrame, mirrorLandmark } from '../features/camera/coordinates'
 import { BubbleField } from '../features/bubbles/bubblePhysics'
+import type { GestureSnapshot } from '../features/gestures/gestureTracker'
 import type { LandmarkFrame } from '../features/tracking/landmarkers'
 import { CanvasBubbleRenderer } from './bubbleRenderer'
 
@@ -25,7 +26,27 @@ function drawLandmarks(
   }
 }
 
-export function startScene(canvas: HTMLCanvasElement, video: HTMLVideoElement, debug?: HTMLOutputElement) {
+function formatGesture(gesture: GestureSnapshot) {
+  const yesNo = (value: boolean) => value ? 'yes' : 'no'
+  const { mouth } = gesture
+  return [
+    `Gesture ${gesture.state}   Mouth held ${Math.round(gesture.mouthHeldMs)} ms`,
+    mouth
+      ? `Mouth ${yesNo(mouth.rounded)}   H/W ${mouth.ratio.toFixed(2)}   Pucker ${mouth.pucker.toFixed(2)}   Funnel ${mouth.funnel.toFixed(2)}`
+      : 'Mouth —',
+    ...(gesture.hands.length ? gesture.hands.map((hand) => [
+      `Hand ${hand.id + 1}${hand.id === gesture.handId ? '*' : ''}   Circle ${yesNo(hand.circle)}   Index only ${yesNo(hand.indexOnly)}`,
+      `Tip ${hand.tipDistance.toFixed(2)}   Gap ${hand.circleGap.toFixed(2)}   Index PIP/DIP ${Math.round(hand.indexPip)}°/${Math.round(hand.indexDip)}°`,
+      `Fold ${Math.round(hand.foldedAngle)}°   Thumb ${hand.thumbDistance.toFixed(2)}`,
+    ].join('\n')) : ['Circle —   Index only —']),
+  ]
+}
+
+export function startScene(
+  canvas: HTMLCanvasElement,
+  video: HTMLVideoElement,
+  debug?: { performance: HTMLOutputElement; gesture: HTMLOutputElement },
+) {
   const context = canvas.getContext('2d', { alpha: false })
   if (!context) throw new Error('Canvas 2D is unavailable')
   const bubbles = new BubbleField()
@@ -75,7 +96,7 @@ export function startScene(canvas: HTMLCanvasElement, video: HTMLVideoElement, d
         const handCount = latest?.hands.length ?? 0
         const faceCount = latest?.faces.length ?? 0
         const duration = trackingFrames ? (trackingTime / trackingFrames).toFixed(1) + ' ms' : '—'
-        debug.textContent = [
+        debug.performance.textContent = [
           `Render ${Math.round(renderFrames / elapsed)} FPS   Tracking ${(trackingFrames / elapsed).toFixed(1)} FPS`,
           `Hands ${handCount}   Faces ${faceCount}   Pair ${duration}`,
         ].join('\n')
@@ -92,9 +113,12 @@ export function startScene(canvas: HTMLCanvasElement, video: HTMLVideoElement, d
     spawn(x: number, y: number) {
       bubbles.spawn(x, y)
     },
-    setLandmarks(frame?: LandmarkFrame) {
+    setTracking(frame?: LandmarkFrame, currentGesture?: GestureSnapshot) {
       latest = frame
-      if (frame && debug) {
+      if (!debug) return
+      const text = currentGesture ? formatGesture(currentGesture).join('\n') : ''
+      if (debug.gesture.textContent !== text) debug.gesture.textContent = text
+      if (frame) {
         trackingFrames++
         trackingTime += frame.milliseconds
       }
@@ -103,7 +127,7 @@ export function startScene(canvas: HTMLCanvasElement, video: HTMLVideoElement, d
       cancelAnimationFrame(raf)
       context.setTransform(1, 0, 0, 1, 0, 0)
       context.clearRect(0, 0, canvas.width, canvas.height)
-      if (debug) debug.textContent = ''
+      if (debug) debug.performance.textContent = debug.gesture.textContent = ''
     },
   }
 }

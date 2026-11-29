@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { startScene } from "../engine/scene";
+import { GestureTracker } from "../features/gestures/gestureTracker";
 
 type TrackingStatus = "loading" | "ready" | "error";
 
@@ -14,6 +15,7 @@ export function CameraScene({
     new URLSearchParams(window.location.search).get("debug") === "true";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const debugRef = useRef<HTMLOutputElement>(null);
+  const gestureRef = useRef<HTMLOutputElement>(null);
   const sceneRef = useRef<ReturnType<typeof startScene>>(null);
   const [tracking, setTracking] = useState<TrackingStatus>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -25,7 +27,10 @@ export function CameraScene({
     if (!canvas || !video) return;
 
     try {
-      const scene = startScene(canvas, video, debugRef.current ?? undefined);
+      const debug = debugRef.current && gestureRef.current
+        ? { performance: debugRef.current, gesture: gestureRef.current }
+        : undefined;
+      const scene = startScene(canvas, video, debug);
       sceneRef.current = scene;
       return () => {
         scene.stop();
@@ -44,13 +49,14 @@ export function CameraScene({
     const video = videoRef.current;
     if (!scene || !video) return;
     const abort = new AbortController();
+    const gestures = new GestureTracker();
     let cleanup: (() => void) | undefined;
 
     function fail(error: unknown) {
       console.error("Landmark tracking failed", error);
       cleanup?.();
       cleanup = undefined;
-      scene?.setLandmarks(undefined);
+      scene?.setTracking();
       setTracking("error");
     }
 
@@ -70,7 +76,10 @@ export function CameraScene({
           cleanup = undefined;
           return;
         }
-        const stop = runTracking(video, models, scene.setLandmarks, fail);
+        const stop = runTracking(video, models, (frame) => {
+          const { landmarks, gesture } = gestures.update(frame);
+          scene.setTracking(landmarks, gesture);
+        }, fail);
         cleanup = () => {
           stop();
           close();
@@ -85,7 +94,7 @@ export function CameraScene({
     return () => {
       abort.abort();
       cleanup?.();
-      scene.setLandmarks(undefined);
+      scene.setTracking();
     };
   }, [attempt, videoRef]);
 
@@ -113,12 +122,10 @@ export function CameraScene({
         }}
       />
       {debugEnabled && (
-        <output
-          ref={debugRef}
-          aria-live="off"
-          aria-label="Performance and tracking"
-          className="debug-panel"
-        />
+        <div className="debug-panel">
+          <output ref={debugRef} aria-live="off" aria-label="Performance and tracking" />
+          <output ref={gestureRef} aria-live="off" aria-label="Gesture tracking" />
+        </div>
       )}
       {renderError ? (
         <p className="scene-note" role="alert">

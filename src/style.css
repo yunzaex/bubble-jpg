@@ -100,4 +100,5 @@ button:focus-visible { outline-offset: 4px; }
   font-family: ui-monospace, monospace;
 }
 
-.debug-panel:empty { display: none; }
+.debug-panel output { display: block; }
+.debug-panel output:empty, .debug-panel:not(:has(output:not(:empty))) { display: none; }

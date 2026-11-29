@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  font-family: "Inter Variable", sans-serif;
+  background: #151514;
+  color: #f4f3ef;
+}
+
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible, canvas:focus-visible { outline: 2px solid #fff; }
+button:focus-visible { outline-offset: 4px; }
+
+.camera-stage {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.permission-screen {
+  background: radial-gradient(ellipse at 50% 39%, #292927 0%, #151514 65%);
+}
+
+.brand {
+  font-family: Fascinate, serif;
+  font-weight: 400;
+}
+
+.landing-brand {
+  font-size: clamp(42px, 10vw, 64px);
+  line-height: 1.19;
+}
+
+.permission-copy {
+  max-width: 32ch;
+  color: #c4c3bd;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.start-button {
+  min-height: 44px;
+  padding: 0 19px;
+  border: 1px solid #f4f3ef;
+  border-radius: 4px;
+  background: #f4f3ef;
+  color: #151514;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.start-button:hover { background: #deddd6; }
+.start-button:disabled { opacity: 0.6; }
+
+.camera-header {
+  padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 32px max(20px, env(safe-area-inset-left));
+  background: linear-gradient(#0009, transparent);
+}
+
+.camera-brand {
+  font-size: 24px;
+  line-height: 32px;
+  text-shadow: 0 1px 5px #0009;
+}
+
+.stop-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #fff6;
+  border-radius: 4px;
+  background: #151514b8;
+}
+
+.stop-button:hover { background: #151514; }
+
+.scene-note, .tracking-notice, .debug-panel {
+  position: absolute;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  border-radius: 4px;
+  background: #151514d9;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.scene-note, .tracking-notice {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.scene-note { bottom: max(20px, env(safe-area-inset-bottom)); }
+.tracking-notice { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 40px); }
+
+.debug-panel {
+  pointer-events: none;
+  top: calc(max(14px, env(safe-area-inset-top)) + 54px);
+  left: max(20px, env(safe-area-inset-left));
+  white-space: pre-wrap;
+  font-family: ui-monospace, monospace;
+}
+
+.debug-panel:empty { display: none; }

@@ -1,0 +1,279 @@
+# DESIGN — Figma 디자인 명세
+
+## 1. 디자인 시스템
+
+### 1.1 Color
+
+Primitive와 Semantic 두 컬렉션으로 구성한다.
+
+| Primitive | HEX |
+|---|---|
+| Black | `#101113` |
+| Off White | `#F4F3EF` |
+| Gray | `#A1A1AA` |
+| Recording | `#E05252` |
+| Timestamp | `#E6A34A` |
+
+| Semantic | Value |
+|---|---|
+| `bg/default` | `#101113` |
+| `bg/overlay` | `rgba(16,17,19,0.55)` |
+| `bg/overlay-strong` | `rgba(16,17,19,0.85)` |
+| `bg/control-hover` | `rgba(244,243,239,0.15)` |
+| `text/primary` | `#F4F3EF` |
+| `text/secondary` | `rgba(244,243,239,0.70)` |
+| `text/muted` | `#A1A1AA` |
+| `border/default` | `rgba(244,243,239,0.15)` |
+| `icon/default` | `#F4F3EF` |
+| `status/recording` | `#E05252` |
+| `effect/timestamp` | `#E6A34A` |
+
+비눗방울의 무지갯빛은 UI 토큰이 아닌 렌더링 엔진에서 관리한다. 전체 사이트에 무지개 그라데이션이나 글래스모피즘을 적용하지 않는다.
+
+### 1.2 Typography — 최종 수정안
+
+| 역할 | 서체 | 특징 |
+|---|---|---|
+| Brand / Logo | [Fascinate](https://fonts.google.com/specimen/Fascinate) Regular 400 | 둥글고 두꺼운 글자 형태, 빈티지 잡지·음반 커버 느낌. 브랜드 타이틀에만 사용 |
+| Tagline / Timestamp / Recording | [Rokkitt](https://fonts.google.com/specimen/Rokkitt) 400/500 | 타자기·기록물 느낌의 슬랩 세리프, 작은 숫자 가독성 |
+| Body / Controls / Guide | [Inter](https://fonts.google.com/specimen/Inter) 400/500 | 현대적이고 담백한 UI |
+| Korean fallback | [Pretendard](https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css) | 한국어가 필요할 경우 |
+
+| Text Style | Font | Weight | Size / Line Height (px) |
+|---|---|---:|---:|
+| `brand/landing` | Fascinate | 400 | 64 / 76 |
+| `brand/camera` | Fascinate | 400 | 24 / 32 |
+| `display/tagline` | Rokkitt | 400 | 20 / 28 |
+| `effect/timestamp` | Rokkitt | 500 | 24 / 28 |
+| `heading/guide` | Inter | 500 | 18 / 26 |
+| `body/default` | Inter | 400 | 14 / 22 |
+| `body/small` | Inter | 400 | 12 / 18 |
+| `label/button` | Inter | 500 | 13 / 20 |
+| `label/recording` | Rokkitt | 500 | 14 / 20 |
+| `caption/default` | Inter | 400 | 11 / 16 |
+
+실제 폰트 로딩 및 카메라 위 가독성은 개발 시 확인한다. 날짜를 Canvas에 그릴 때도 Rokkitt가 실제 로드된 상태인지 확인한다.
+
+#### 타임스탬프 최종 권장 스타일
+
+| 속성 | 값 |
+|---|---|
+| Font | Rokkitt |
+| Weight | Medium 500 |
+| Color | `#E6A34A` (Amber) |
+| Letter Spacing | `0.02em` |
+| Format | `2026/11/27` 예시 (실제 촬영일로 표시) |
+| Position | 우측 하단 |
+| Default Visibility | ON |
+
+### 1.3 Spacing & Radius
+
+| Token | Value |
+|---|---|
+| `space/1` | 4px |
+| `space/2` | 8px |
+| `space/3` | 12px |
+| `space/4` | 16px |
+| `space/6` | 24px |
+| `space/8` | 32px |
+| `space/12` | 48px |
+| `radius/sm` | 4px |
+| `radius/md` | 8px |
+| `radius/full` | 999px |
+
+전체 화면 카메라에는 radius를 적용하지 않는다. 둥근 모서리는 버튼과 옵션 패널에만 사용한다.
+
+### 1.4 Icon System
+
+Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역 40 × 40px.
+
+| Icon | 역할 |
+|---|---|
+| `camera` | Photo |
+| `video` | Video |
+| `settings-2` | Options |
+| `circle-help` | Guide |
+| `maximize` / `minimize` | Fullscreen / Exit full |
+| `volume-2` / `volume-x` | Sound / Mute |
+| `calendar` | Date |
+| `x` | Close |
+| `check` | Saved |
+| `rotate-ccw` | Reset |
+| `flip-horizontal-2` | Mirror |
+| `square` | Stop |
+| `camera-off` | Camera off |
+
+### 1.5 공통 컴포넌트
+
+| Component | Variants |
+|---|---|
+| `Button/Primary` | Default, Hover, Disabled, Loading |
+| `Button/Icon` | Default, Hover, Active, Disabled |
+| `Button/Shutter` | Default, Hover, Capturing |
+| `Button/Record` | Idle, Recording, Disabled |
+| `Control/Toggle` | On, Off |
+| `Control/Slider` | Default, Dragging |
+| `Control/FilterOption` | Selected, Unselected |
+| `Overlay/Guide` | Open, Closed |
+| `Overlay/Settings` | Open, Closed |
+| `Feedback/Toast` | Success, Error |
+| `Feedback/Loading` | Camera, Model |
+| `Feedback/Error` | Permission, Device, Model |
+
+흰색 아이콘에 작은 그림자를 적용하고 필요할 때만 반투명 어두운 배경을 사용해 웹캠 배경에 관계없이 가독성을 유지한다.
+
+## 2. 화면별 명세
+
+### 2.1 Screen 01 — Landing / Default
+
+별도 온보딩 단계 없이 서비스명, 안내, 버튼을 한 화면에 제공한다. 밝은 아이보리 미니멀 랜딩도 후보였으나 어두운 몰입형 랜딩을 추천안으로 채택한다.
+
+```text
+┌─────────────────────────────────────────────────────┐
+│   ○                                     ○           │
+│                                                     │
+│                   bubble.jpg                        │
+│                                                     │
+│                                                     │
+│    [손동작]           [입 모양]         [검지]        │
+│   make a circle     blow a bubble      pop it       │
+│                                                     │
+│                 [ enable camera → ]                 │
+│          your camera stays on your device.          │
+│                                                     │
+│                                                     │
+└─────────────────────────────────────────────────────┘
+```
+
+| 요소 | 상세 명세 |
+|---|---|
+| Background | `#101113`, 비눗방울이 천천히 이동 |
+| Logo | 중앙, `brand/landing` Fascinate Regular 64px |
+| Gesture Guide | 3개 제스처 가로 배치, 단색 손동작 일러스트 또는 짧은 반복 애니메이션 |
+| CTA | `enable camera`, 높이 48px |
+| Privacy Notice | `your camera stays on your device.` |
+
+카메라를 켜면 초기 배경 비눗방울이 자연스럽게 이어지다가 사용자 생성 비눗방울과 혼동되지 않도록 서서히 사라진다.
+
+### 2.2 Screen 02 — 권한 및 로딩
+
+커스텀 권한 팝업이 아니라 브라우저 기본 권한 요청을 사용한다. 페이지 이동 없이 상태 변경.
+
+| 상태 | 타이틀 | 설명 및 액션 |
+|---|---|---|
+| Permission Pending | `allow camera access` | `Please allow camera access in your browser.` |
+| Model Loading | `getting things ready...` | `Preparing gesture detection.`; 로딩 아이콘 |
+| Permission Denied | `camera access is off` | `Enable camera access in your browser settings.`; `try again` |
+| Load Error | `something didn't load` | `Let's try loading the experience again.`; `retry` |
+| Device Error | 카메라 장치 연결 실패 안내 | 연결 여부 확인 및 재시도 (문구는 구현 시 작성) |
+
+### 2.3 Screen 03 — Main Camera
+
+헤더·사이드바·테두리·별도 컨트롤 영역 없음. 전체 화면을 카메라 영상으로 채우고 영상 위에 작은 UI만 배치한다. 우측 하단 장식 문구는 최종 카메라 화면에서 제외한다.
+
+```text
+┌─────────────────────────────────────────────────────┐
+│ bubble.jpg                               [?] [⛶]   │
+│                       ● REC 00:08                  │
+│                                                     │
+│       ○            실시간 카메라           ○         │
+│               ○         ○                          │
+│                                     ○               │
+│                                                     │
+│ [설정]               [셔터] [녹화]        날짜(선택) │
+└─────────────────────────────────────────────────────┘
+```
+
+| 요소 | 배치 | Size / Margin |
+|---|---|---|
+| Camera Canvas | 화면 전체 | 100vw × 100dvh |
+| Logo | 좌측 상단 | Top 24px, Left 24px; Fascinate 24px |
+| Guide Button | 우측 상단 | 40 × 40px |
+| Fullscreen Button | Guide 우측 | 40 × 40px |
+| Settings Button | 좌측 하단 | Bottom 24px, Left 24px |
+| Shutter Button | 하단 중앙 | 56 × 56px |
+| Record Button | Shutter 우측 | 40 × 40px |
+| Recording Indicator | 상단 중앙 | Rokkitt 14px, 빨간 점 및 시간 |
+| Timestamp | 우측 하단 | Rokkitt 24px 기준, 옵션 ON 시 |
+
+#### 동작 정책
+
+- 마우스 움직임이 3초간 없으면 조작 UI를 부드럽게 숨긴다.
+- 마우스 이동 또는 키보드 포커스로 다시 표시한다.
+- 설정 및 가이드가 열려 있는 동안 자동 숨김 중단.
+- 녹화 표시와 녹화 중지 버튼은 항상 유지.
+- 영상은 화면을 채우되 비율을 유지하고 필요한 만큼 크롭한다.
+- 브라우저 탭·주소 표시줄까지 숨기는 전체 화면은 Fullscreen API로 별도 제공한다.
+- 날짜는 조작 UI가 아닌 결과물 합성 레이어에 속한다.
+
+### 2.4 Screen 04 — Gesture Guide
+
+우측 상단 `!` 툴팁 버튼에서 팝오버를 열고 닫는다. 최초 진입 안내와 같은 콘텐츠를 재사용하며 인터랙션은 계속 동작한다.
+
+| 순서 | Label | Guide Text |
+|---|---|---|
+| 1 | make a circle | Touch your thumb and index finger together. |
+| 2 | blow a bubble | Hold the circle and round your lips. |
+| 3 | let it float | Relax your lips or release your fingers. |
+| 4 | pop it | Touch a bubble with your index finger. |
+
+단축키: `Space — take a photo`, `R — start / stop recording`.
+
+| 속성 | 값 |
+|---|---|
+| Title | `how to play` |
+| Width | 280~320px |
+| Padding | 20px |
+| Position | Guide 버튼 아래 우측 상단 |
+| Background | `bg/overlay-strong` |
+| Border Radius | 8px |
+| Backdrop Blur | 12px |
+| Close | X 버튼, 외부 클릭, ESC |
+
+### 2.5 Screen 05 — Settings
+
+화면 구석의 작은 팝오버. 별도 설정 화면 및 적용 버튼 없음. 설정은 즉시 반영하고 localStorage에 저장한다.
+
+```text
+settings                          [닫기]
+filter
+[ night flash ] [ daydream ] [ faded memory ] [ original ]
+grain                         35%
+[────────●──────────────]
+date stamp                      ON
+mirror camera                   ON
+sound effects                   ON
+[ reset to default ]
+```
+
+| 설정 | 기본값 | 동작 |
+|---|---|---|
+| Filter | Night Flash | 3종 + Original |
+| Grain | 35% | 슬라이더, 0~100% |
+| Date Stamp | ON | 화면·저장 결과물에 날짜 추가 |
+| Mirror Camera | ON | 화면과 랜드마크에 일관되게 적용 |
+| Sound Effects | ON | 비눗방울 및 셔터 효과음 |
+| Reset | - | 모든 기본값 복원 |
+
+필터 썸네일은 동일한 사진에 각각의 필터를 적용한 비교 이미지로 제작한다. Original 선택 시 필터와 노이즈를 우회한다.
+
+### 2.6 Screen 06 — 촬영 및 녹화 상태
+
+- Photo Captured: 셔터 효과·셔터음 → JPEG 다운로드 → 하단 작은 `photo saved` 피드백. 실제 파일 저장 위치는 브라우저 설정에 따르며, 파일 쓰기 완료를 웹앱에서 확정할 수 없는 경우 다운로드 시작 안내로 표현한다.
+- Recording: 상단 중앙 빨간 점 `REC 00:12`, 녹화 버튼은 중지 버튼으로 변환. 녹화 종료 시 포맷 확인 후 다운로드. 별도 갤러리 없음.
+- Download Error: 저장 실패 안내 및 재시도. 별도 페이지 없음.
+
+### 2.7 Motion Specification
+
+| Interaction | Duration | Easing |
+|---|---:|---|
+| 진입 → 카메라 전환 | 400ms | ease-out |
+| UI 표시 및 숨김 | 200ms | ease-in-out |
+| 설정 팝오버 | 180ms | ease-out |
+| 제스처 가이드 | 200ms | ease-out |
+| 셔터 플래시 | 100ms | ease-out |
+| Toast 표시 | 200ms | ease-out |
+| Toast 유지 | 2,000ms | - |
+| 버튼 Hover | 120ms | ease-out |
+
+필터 깜빡임과 셔터 플래시는 과도하지 않게 하며 `prefers-reduced-motion` 환경에서는 제거하거나 약하게 적용한다.

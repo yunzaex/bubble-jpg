@@ -12,6 +12,7 @@ import { drawBubblePops, drawSoapFilm } from './bubbleFeedback'
 import { CanvasBubbleRenderer } from './bubbleRenderer'
 import { WebGLBubbleRenderer } from './webglBubbleRenderer'
 import { Postprocess } from './postprocess'
+import { drawDateStamp } from './dateStamp'
 
 export type RendererStatus = 'canvas2d' | 'loading' | 'webgl2' | 'unavailable' | 'context-lost' | 'render-failed'
 
@@ -81,6 +82,13 @@ export function startScene(
   let staging: CanvasRenderingContext2D | null | undefined
   let postprocess: Postprocess | undefined
   let filter = createFilterSettings()
+  let mirrorCamera = true
+  let showDateStamp = true
+  let dateFontReady = false
+  // Never render a temporary fallback font into a future capture.
+  void document.fonts.load('500 24px Rokkitt', '0123456789/').then((fonts) => {
+    dateFontReady = fonts.length > 0
+  }).catch(() => { /* Keep the frame usable if the font cannot load. */ })
   let filterPath = 'Waiting for input'
   const bubbles = new BubbleInteraction(undefined, diagnostics)
   const renderer = new CanvasBubbleRenderer(diagnostics)
@@ -158,10 +166,12 @@ export function startScene(
       if (context.canvas.width !== pixelWidth) context.canvas.width = pixelWidth
       if (context.canvas.height !== pixelHeight) context.canvas.height = pixelHeight
       context.setTransform(sx, 0, 0, sy, 0, 0)
-      const frame = coverFrame(video.videoWidth, video.videoHeight, width, height)
+      const frame = coverFrame(video.videoWidth, video.videoHeight, width, height, mirrorCamera)
       context.save()
-      context.translate(width, 0)
-      context.scale(-1, 1)
+      if (mirrorCamera) {
+        context.translate(width, 0)
+        context.scale(-1, 1)
+      }
       context.drawImage(video, frame.x, frame.y, frame.width, frame.height)
       context.restore()
       const floating = bubbles.update(seconds, width, height)
@@ -198,6 +208,11 @@ export function startScene(
         filterPath = postprocess.draw(context.canvas, output, filter.values, sx, sy)
       } else {
         filterPath = filter.preset === 'original' ? 'Bypass' : 'Bypass (composition unavailable)'
+      }
+      // The stamp belongs to the output, after all grading and grain.
+      if (showDateStamp && dateFontReady) {
+        output.setTransform(sx, 0, 0, sy, 0, 0)
+        drawDateStamp(output, width, height)
       }
       if (overlay) {
         if (latest) drawLandmarks(overlay, frame, latest)
@@ -243,6 +258,10 @@ export function startScene(
 
   raf = requestAnimationFrame(render)
   return {
+    setPresentation(settings: { mirrorCamera: boolean; showDateStamp: boolean }) {
+      mirrorCamera = settings.mirrorCamera
+      showDateStamp = settings.showDateStamp
+    },
     setFilter(settings: FilterSettings) {
       filter = settings
     },
@@ -270,7 +289,7 @@ export function startScene(
       }
       if (!frame || !currentGesture) bubbles.clearTracking()
       else if (video.videoWidth && video.videoHeight && canvas.clientWidth && canvas.clientHeight) {
-        const cover = coverFrame(video.videoWidth, video.videoHeight, canvas.clientWidth, canvas.clientHeight)
+        const cover = coverFrame(video.videoWidth, video.videoHeight, canvas.clientWidth, canvas.clientHeight, mirrorCamera)
         bubbles.track(currentGesture, cover, frame.timestamp)
       }
       if (!debug) return

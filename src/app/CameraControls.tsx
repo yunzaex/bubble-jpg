@@ -1,20 +1,28 @@
 import { useRef, useState } from "react";
 import { Camera, CircleHelp, Settings2, Video, VideoOff } from "lucide-react";
+import { SettingsPanel } from "./SettingsPanel";
+import type { CameraSettings } from "../features/settings/settings";
 import { GestureGuide } from "./GestureGuide";
 
 export function CameraControls({
-  filter, onStop, onSettings, onCapture, onRecord,
+  filter, settings, onSettingsChange, onStop, onCapture, onRecord,
 }: {
   filter: string;
   onStop: () => void;
-  onSettings?: () => void;
+  settings: CameraSettings;
+  onSettingsChange: (settings: CameraSettings) => void;
   onCapture?: () => void;
   onRecord?: () => void;
 }) {
   const [showGuide, setShowGuide] = useState(false);
   const guideButton = useRef<HTMLButtonElement>(null);
-  const now = new Date();
-  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("/");
+  const [showSettings, setShowSettings] = useState(false);
+  const settingsButton = useRef<HTMLButtonElement>(null);
+
+  function closeSettings() {
+    setShowSettings(false);
+    settingsButton.current?.focus();
+  }
 
   function closeGuide() {
     setShowGuide(false);
@@ -45,7 +53,8 @@ export function CameraControls({
       </header>
       <div className="camera-dock pointer-events-none absolute inset-x-0 bottom-0 z-10">
         <div className="camera-dock-start flex items-center gap-2">
-          <button className="icon-control pointer-events-auto" type="button" aria-label="Settings" disabled={!onSettings} onClick={onSettings}>
+          <button ref={settingsButton} className="icon-control pointer-events-auto" type="button" aria-label="Settings"
+            aria-haspopup="dialog" aria-expanded={showSettings} onClick={() => { setShowGuide(false); setShowSettings(true); }}>
             <Settings2 size={20} strokeWidth={1.65} aria-hidden="true" />
           </button>
           <span className="camera-filter pointer-events-auto" aria-label="Current filter">{filter}</span>
@@ -58,8 +67,8 @@ export function CameraControls({
             <Video size={20} strokeWidth={1.65} aria-hidden="true" />
           </button>
         </div>
-        <time className="camera-timestamp pointer-events-auto" dateTime={date.replaceAll("/", "-")} aria-label={`Date preview ${date}`}>{date}</time>
       </div>
+      {showSettings && <SettingsPanel settings={settings} onChange={onSettingsChange} onClose={closeSettings} />}
       {showGuide && <GestureGuide onClose={closeGuide} />}
     </>
   );

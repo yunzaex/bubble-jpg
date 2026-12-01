@@ -4,11 +4,14 @@ import { startScene } from "../engine/scene";
 import type { RendererStatus } from "../engine/scene";
 import { GestureTracker } from "../features/gestures/gestureTracker";
 import type { DiagnosticSession } from "../features/diagnostics/diagnosticSession";
-import { filterPresets } from "../features/filters/filterPresets";
-import type { FilterId } from "../features/filters/filterPresets";
+import { createFilterSettings, filterPresets } from "../features/filters/filterPresets";
+import type { FilterSettings } from "../features/filters/filterPresets";
 import { FilterLab } from "./FilterLab";
 import { CameraControls } from "./CameraControls";
 import { CameraError, CameraLoading } from "./CameraFeedback";
+
+import { serviceFilter } from "../features/settings/settings";
+import type { CameraSettings } from "../features/settings/settings";
 
 type TrackingStatus = "loading" | "ready" | "error";
 
@@ -16,10 +19,14 @@ export function CameraScene({
   videoRef,
   diagnostics,
   onStop,
+  settings,
+  onSettingsChange,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   diagnostics?: DiagnosticSession;
   onStop: () => void;
+  settings: CameraSettings;
+  onSettingsChange: (settings: CameraSettings) => void;
 }) {
   const debugEnabled = Boolean(diagnostics);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -32,7 +39,9 @@ export function CameraScene({
   const [attempt, setAttempt] = useState(0);
   const [renderError, setRenderError] = useState(false);
   const [renderAttempt, setRenderAttempt] = useState(0);
-  const [filter, setFilter] = useState<FilterId>("night-flash");
+  const [lab, setLab] = useState<{ settings: FilterSettings; compare: boolean } | null>(null);
+  const labSettings = lab?.settings ?? serviceFilter(settings);
+  const activeFilter = lab?.compare ? createFilterSettings("original") : labSettings;
   const [renderer, setRenderer] = useState<RendererStatus>("loading");
   const preferWebGL = renderer === "webgl2" || renderer === "context-lost" || renderer === "render-failed";
 
@@ -58,6 +67,12 @@ export function CameraScene({
       setRenderError(true);
     }
   }, [videoRef, diagnostics, renderAttempt]);
+
+  // Update the running scene; settings never own camera/model/RAF lifecycles.
+  useEffect(() => {
+    sceneRef.current?.setFilter(activeFilter);
+    sceneRef.current?.setPresentation(settings);
+  }, [activeFilter, settings, renderAttempt]);
 
   useEffect(() => {
     const scene = sceneRef.current;
@@ -150,9 +165,8 @@ export function CameraScene({
         </>
       )}
       {import.meta.env.DEV && debugEnabled && !renderError && (
-        <FilterLab onChange={(settings) => {
-          sceneRef.current?.setFilter(settings);
-          setFilter(settings.preset);
+        <FilterLab settings={labSettings} compare={lab?.compare ?? false} onChange={(next, compare) => {
+          setLab({ settings: next, compare });
         }} />
       )}
       {import.meta.env.DEV && debugEnabled && (
@@ -183,7 +197,12 @@ export function CameraScene({
         setTracking("loading");
         setAttempt((value) => value + 1);
       }} />}
-      <CameraControls filter={filterPresets[filter].name} onStop={onStop} />
+      <CameraControls filter={filterPresets[activeFilter.preset].name} onStop={onStop}
+        settings={settings} onSettingsChange={(next) => {
+          // Any explicit service settings action returns from the temporary lab preview.
+          setLab(null);
+          onSettingsChange(next);
+        }} />
     </>
   );
 }

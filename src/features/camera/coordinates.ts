@@ -16,12 +16,13 @@ export function polygonGeometry(points: readonly Point[]) {
   return { center: { x: x / (3 * twiceArea), y: y / (3 * twiceArea) }, area: Math.abs(twiceArea) / 2 }
 }
 
-export function coverFrame(sourceWidth: number, sourceHeight: number, width: number, height: number) {
+export function coverFrame(sourceWidth: number, sourceHeight: number, width: number, height: number, mirrored = true) {
   const scale = Math.max(width / sourceWidth, height / sourceHeight)
   const frameWidth = sourceWidth * scale
   const frameHeight = sourceHeight * scale
 
   return {
+    mirrored,
     x: (width - frameWidth) / 2,
     y: (height - frameHeight) / 2,
     width: frameWidth,
@@ -31,7 +32,7 @@ export function coverFrame(sourceWidth: number, sourceHeight: number, width: num
 
 export function mirrorLandmark(point: Point, frame: ReturnType<typeof coverFrame>) {
   return {
-    x: frame.x + (1 - point.x) * frame.width,
+    x: frame.x + (frame.mirrored ? 1 - point.x : point.x) * frame.width,
     y: frame.y + point.y * frame.height,
   }
 }

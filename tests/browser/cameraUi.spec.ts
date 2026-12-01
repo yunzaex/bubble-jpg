@@ -64,8 +64,8 @@ test('shows the landing, permission prompt, denial and a successful retry withou
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Stop camera' })).toBeVisible()
   await expect(page.getByLabel('Current filter')).toHaveText('Night Flash')
-  await expect(page.getByLabel(/Date preview \d{4}\/\d{2}\/\d{2}/)).toBeVisible()
-  for (const label of ['Settings', 'Take a photo', 'Record video']) {
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeEnabled()
+  for (const label of ['Take a photo', 'Record video']) {
     await expect(page.getByRole('button', { name: label })).toBeDisabled()
   }
   await expect(page.getByLabel('Performance and tracking')).toHaveCount(0)
@@ -126,7 +126,7 @@ test('retries gesture detection and opens the guide without restarting the camer
   await trigger.click()
   await guide.getByRole('button', { name: 'Close guide' }).click()
   await expect(guide).toHaveCount(0)
-  for (const label of ['Settings', 'Take a photo', 'Record video']) {
+  for (const label of ['Take a photo', 'Record video']) {
     const control = page.getByRole('button', { name: label })
     await expect(control).toBeDisabled()
     const bounds = await control.boundingBox()

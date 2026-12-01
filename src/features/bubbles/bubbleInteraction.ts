@@ -172,7 +172,7 @@ export class BubbleInteraction {
   private collide(hands: InteractionGesture['hands'], frame: CameraFrame, timestamp: number) {
     const previous = this.lastFrame
     if (!previous || previous.x !== frame.x || previous.y !== frame.y
-      || previous.width !== frame.width || previous.height !== frame.height
+      || previous.width !== frame.width || previous.height !== frame.height || previous.mirrored !== frame.mirrored
       || (this.lastTimestamp !== undefined && timestamp - this.lastTimestamp > gestureConfig.trackingGraceMs)) {
       this.tips.clear()
     }

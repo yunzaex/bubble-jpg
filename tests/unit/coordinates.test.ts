@@ -16,7 +16,7 @@ describe('camera cover and mirror', () => {
   it('crops vertically when the preview is wider than the source', () => {
     const frame = coverFrame(800, 600, 1600, 900)
 
-    expect(frame).toEqual({ x: 0, y: -150, width: 1600, height: 1200 })
+    expect(frame).toEqual({ mirrored: true, x: 0, y: -150, width: 1600, height: 1200 })
     expect(mirrorLandmark({ x: 0.75, y: 0.5 }, frame)).toEqual({ x: 400, y: 450 })
   })
 })

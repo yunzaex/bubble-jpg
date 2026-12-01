@@ -4,17 +4,17 @@ import type { FilterId, FilterParameters, FilterSettings } from '../features/fil
 
 const controls = Object.entries(filterControls) as [keyof FilterParameters, (typeof filterControls)[keyof FilterParameters]][]
 
-export function FilterLab({ onChange }: { onChange: (settings: FilterSettings) => void }) {
-  const [settings, setSettings] = useState(createFilterSettings)
-  const [compare, setCompare] = useState(false)
+export function FilterLab({ settings, compare, onChange }: {
+  settings: FilterSettings
+  compare: boolean
+  onChange: (settings: FilterSettings, compare: boolean) => void
+}) {
   const [expanded, setExpanded] = useState(() => new URLSearchParams(window.location.search).get('filterLab') === 'true')
   const original = settings.preset === 'original'
   const active = compare ? 'original' : settings.preset
 
   function update(next: FilterSettings, bypass = compare) {
-    setSettings(next)
-    setCompare(bypass)
-    onChange(bypass ? createFilterSettings('original') : next)
+    onChange(next, bypass)
   }
 
   function download() {

@@ -144,15 +144,6 @@ button:focus-visible { outline-offset: 4px; }
   line-height: 16px;
   white-space: nowrap;
 }
-.camera-timestamp {
-  justify-self: end;
-  margin-bottom: 5px;
-  color: var(--camera-amber);
-  font: 500 24px/28px Rokkitt, serif;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px #101113, 0 0 7px #101113;
-}
 
 .guide-backdrop { z-index: 23; }
 .gesture-guide {
@@ -206,12 +197,7 @@ button:focus-visible { outline-offset: 4px; }
     --edge-left: max(12px, env(safe-area-inset-left));
   }
   .camera-dock-start { align-items: start; flex-direction: column-reverse; gap: 4px; }
-  .camera-timestamp { font-size: 19px; }
   .camera-error { max-width: calc(100% - 24px); }
-}
-
-@media (max-width: 420px) {
-  .camera-timestamp { align-self: start; margin: -12px 0 0; font-size: 16px; line-height: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -332,3 +318,66 @@ button:focus-visible { outline-offset: 4px; }
 @media (max-width: 630px) {
   .filter-lab[open] { z-index: 21; }
 }
+
+/* Native modal focus containment; a transparent backdrop keeps the camera visible. */
+.settings-panel {
+  position: fixed;
+  inset: auto auto calc(var(--edge-bottom) + 48px) var(--edge-left);
+  margin: 0;
+  width: min(320px, calc(100% - var(--edge-left) - var(--edge-right)));
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 60px);
+  overflow: auto;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--camera-border);
+  border-radius: 8px;
+  color: var(--camera-ink);
+  background: var(--camera-overlay-strong);
+  backdrop-filter: blur(12px);
+  font-size: 13px;
+  line-height: 20px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 20%);
+  animation: guide-open 180ms ease-out;
+}
+.settings-panel::backdrop { background: transparent; }
+.settings-panel h2 { font-size: 18px; line-height: 26px; font-weight: 500; }
+.settings-filters { margin-top: 12px; }
+.settings-filters legend { margin-bottom: 8px; }
+.settings-filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.settings-filter-grid button {
+  min-height: 40px;
+  border: 1px solid var(--camera-border);
+  border-radius: 4px;
+  padding: 6px;
+  font-size: 12px;
+}
+.settings-filter-grid button[aria-pressed="true"] { background: var(--camera-ink); color: var(--camera-bg); border-color: var(--camera-ink); }
+.settings-filter-grid button:not([aria-pressed="true"]):hover { background: var(--camera-overlay); border-color: var(--camera-secondary); }
+.settings-grain { margin-top: 20px; }
+.settings-grain output { color: var(--camera-secondary); font-variant-numeric: tabular-nums; }
+.settings-grain input { display: block; width: 100%; height: 32px; accent-color: var(--camera-ink); }
+.settings-grain input:disabled { opacity: 0.4; }
+.settings-grain p, .settings-toggle small { color: var(--camera-muted); font-size: 11px; line-height: 16px; }
+.settings-toggles { margin-top: 8px; }
+.settings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.settings-toggle > span { display: flex; align-items: center; gap: 10px; }
+.settings-toggle small { display: block; }
+.settings-toggle input {
+  appearance: none;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 2px;
+  border: 1px solid var(--camera-muted);
+  border-radius: 999px;
+  background: var(--camera-overlay);
+  cursor: pointer;
+}
+.settings-toggle input::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--camera-muted); }
+.settings-toggle input:checked { background: var(--camera-ink); border-color: var(--camera-ink); }
+.settings-toggle input:checked::before { background: var(--camera-bg); transform: translateX(14px); }
+.settings-unavailable { color: var(--camera-muted); }
+.settings-toggle input:disabled { opacity: 0.4; cursor: default; }
+.settings-panel input:focus-visible { outline: 2px solid var(--camera-ink); outline-offset: 4px; }
+.settings-reset { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; margin-top: 16px; border-top: 1px solid var(--camera-border); padding-top: 12px; color: var(--camera-secondary); font-size: 12px; }
+.settings-reset:hover { color: var(--camera-ink); }
+@media (prefers-reduced-motion: reduce) { .settings-panel { animation: none; } }

@@ -199,3 +199,28 @@ it('leaves room to grow even with a large ring and retains focus and material th
   interaction.track(gesture('RELEASING', 3_000, large), frame, 130)
   expect(floating(interaction)[0]).toMatchObject(visual)
 })
+
+it('keeps floating objects and growth across mirror switches, without a synthetic collision sweep', () => {
+  const interaction = new BubbleInteraction()
+  const normal = coverFrame(400, 400, 400, 400, false)
+  interaction.spawn(200, 200)
+  const resident = floating(interaction)[0]
+  const before = { ...resident }
+  const shifted = [{ ...ringHand, ring: ring.map(({ x, y }) => ({ x: x - 0.2, y })) }]
+  interaction.track(gesture('BLOWING', 120, [...shifted, pointAt(0.2, 0.5, 2)]), frame, 0)
+  const growing = interaction.attached(frame).bubble!
+  const radius = growing.radius
+  expect(growing.x).toBeCloseTo(280)
+  expect(interaction.attached(normal).bubble).toBe(growing)
+  expect(growing.x).toBeCloseTo(120)
+  expect(growing.radius).toBe(radius)
+  interaction.track(gesture('BLOWING', 240, [...shifted, pointAt(0.2, 0.5, 2)]), normal, 65)
+  expect(floating(interaction)[0]).toBe(resident)
+  expect(resident).toEqual(before)
+  expect(growing.radius).toBeGreaterThan(radius)
+  expect(interaction.popEffects).toHaveLength(0)
+  interaction.track(gesture('RELEASING', 240, shifted), normal, 130)
+  expect(floating(interaction)[1]).toBe(growing)
+  interaction.track(gesture('IDLE', 0, [pointAt(0.5, 0.5, 2)]), normal, 195)
+  expect(floating(interaction)).not.toContain(resident)
+})

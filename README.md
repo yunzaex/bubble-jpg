@@ -29,7 +29,20 @@ npm run dev
 
 첫 화면에서 단색 제스처 그림과 카메라 개인정보 안내를 확인하고 **Enable camera**를 누른다. 브라우저 권한 대기와 제스처 모델 준비에 별도 문구를 표시한다. 카메라 권한 및 장치 문제가 해소되면 **Try again**을, 추론 모델만 실패하면 카메라를 유지한 채 **Retry tracking**을 사용한다.
 
-카메라에서는 우측 상단 **Gesture guide**에서 원 만들기·불기·분리·터뜨리기를 다시 볼 수 있다. X, Esc 또는 팝오버 바깥을 눌러 닫는다. 하단에는 실제 적용 중인 필터와 날짜 미리보기, 비활성 설정·셔터·녹화 버튼이 있다. 날짜 설정과 결과물 합성, 저장 기능은 후속 태스크에서 연결한다. 일반 화면의 기본 필터는 Night Flash다.
+카메라에서는 우측 상단 **Gesture guide**에서 원 만들기·불기·분리·터뜨리기를 다시 볼 수 있다. X, Esc 또는 팝오버 바깥을 눌러 닫는다. 하단에는 실제 적용 중인 필터와 활성 설정 버튼, 비활성 셔터·녹화 버튼이 있다. 날짜는 최종 Canvas에 표시된다. 사진 저장과 녹화는 T17·T18에서 연결한다. 최초 기본 필터는 Night Flash이며 이후에는 저장된 설정으로 시작한다.
+
+### Settings · Phase 3-B / T16
+
+좌측 하단 **Settings**에서 네 필터, Grain, Date stamp, Mirror camera를 즉시 변경한다. X, 바깥 클릭, Esc로 닫으며 Tab/Shift+Tab은 패널 안에서 순환하고 닫으면 설정 버튼으로 포커스가 돌아간다. 작은 창에서는 패널 안을 스크롤한다. 패널·바깥 닫기 조작은 클릭 방울을 생성하지 않는다.
+
+- 기본값: Night Flash / Grain 45% / Date stamp ON / Mirror camera ON / Sound effects ON.
+- 프리셋 선택마다 Grain은 Night Flash 45%, Daydream 70%, Faded Memory 75%, Original 0%로 바뀐다. 이후 0–100% 조절할 수 있다. Original은 전체 후처리를 우회하고 슬라이더를 비활성화한다. 확정된 색 보정 파라미터는 변경하지 않는다.
+- 날짜는 로컬 `YYYY/MM/DD`, Rokkitt 500, `#E6A34A`로 후처리 **뒤** 최종 Canvas에 합성한다. HTML 날짜는 제거했다. 서체가 로드되기 전에는 대체 서체를 그리지 않으며, 로드가 완료되면 표시한다. 폰트 다운로드 실패 시 날짜가 나타나지 않을 수 있다. T17·T18 캡처 시에는 서체 준비도 확인해야 한다.
+- Mirror는 카메라와 랜드마크·막·성장·충돌·디버그에 같은 크롭·반전을 적용한다. 떠다니는 방울·터짐은 화면 좌표와 속도를 유지한다. 손에 붙은 방울은 같은 객체·반지름·성장 상태로 반전된 손을 따라간다. 전환 전 검지 선분은 충돌에 재사용하지 않는다.
+- Sound effects는 T19 준비용 값만 보존한다. `Coming soon`과 비활성 스위치를 표시하며 아직 소리를 재생하지 않는다.
+- **Reset to default**는 모든 설정을 복원한다. 검증한 다섯 설정만 `bubble-jpg-settings-v1`에 저장하며 카메라 종료·재진입·새로고침 후 복원한다. 잘못된 필드에는 기본값을, 유한한 범위 밖 Grain에는 0–1 제한을 적용한다. JSON 손상·저장소 접근 실패 시 기본값으로 계속 사용한다. 저장 불가 환경에서는 현재 방문 동안만 유지한다. 영상·랜드마크·권한·진단은 저장하지 않는다.
+
+Chrome 자동화는 합성 카메라·랜드마크로 동작과 출력 포함을 검사한다. 실제 Chrome·Safari의 웹캠 가독성·자연스러운 반전 제스처와 날짜 서체는 수동 확인이 남아 있다. 저장·녹화·효과음·자동 숨김·전체 화면 기능은 이번 범위에 포함하지 않는다.
 
 ### 비눗방울 렌더러와 개발용 비교
 
@@ -41,7 +54,7 @@ npm run dev
 
 ### Filter Lab
 
-개발 서버의 `/?debug=true&filterLab=true`에서 **Enable camera**를 누른다. `?debug=true`에서도 접혀 있는 **Filter Lab**을 열 수 있다. 일반 개발 화면과 배포 화면은 Night Flash로 시작한다.
+개발 서버의 `/?debug=true&filterLab=true`에서 **Enable camera**를 누른다. `?debug=true`에서도 접혀 있는 **Filter Lab**을 열 수 있다. 일반 개발 화면과 배포 화면은 저장된 서비스 설정으로 시작하며 최초 기본값은 Night Flash다. Filter Lab 조정은 현재 카메라 세션의 임시 미리보기로만 적용하고 localStorage에 저장하지 않는다. 일반 설정을 조작하면 임시 조정·Original 비교를 해제하고 서비스 프리셋을 적용한다.
 
 1. **Preset**에서 Night Flash, Daydream, Faded Memory, Original을 고른다. **Compare Original**과 **Show current filter**를 눌러 같은 카메라와 방울을 보며 원본과 조정값을 번갈아 비교한다.
 2. 노출(EV), 대비, 채도, 색온도, 블랙 포인트, 하이라이트, 톤 커브, 비네팅을 조정한다. **Grain**은 프리셋 선택 시 Night Flash 0.45, Daydream 0.70, Faded Memory 0.75, Original 0.00으로 설정된다. 선택 후 슬라이더로 조정하거나 **Disable grain**으로 끌 수 있다. **Reset preset**은 선택한 프리셋의 확정값 전체를 복원한다. Original은 그레인을 포함한 후처리 전체를 우회한다.

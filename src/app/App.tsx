@@ -6,9 +6,12 @@ import { LandingBubbles } from "./LandingBubbles";
 import { DiagnosticPanel } from "../features/diagnostics/DiagnosticPanel";
 import { DiagnosticSession } from "../features/diagnostics/diagnosticSession";
 
+import { useSettings } from "../features/settings/useSettings";
+
 const RendererLab = import.meta.env.DEV ? lazy(() => import("./RendererLab")) : null;
 
 export function App() {
+  const [settings, setSettings] = useSettings();
   const video = useRef<HTMLVideoElement>(null);
   const camera = useCamera(video);
   const live = camera.status === "live";
@@ -30,7 +33,7 @@ export function App() {
         playsInline
         aria-hidden="true"
       />
-      {live && <CameraScene videoRef={video} diagnostics={diagnostics} onStop={camera.stop} />}
+      {live && <CameraScene videoRef={video} diagnostics={diagnostics} onStop={camera.stop} settings={settings} onSettingsChange={setSettings} />}
       <LandingBubbles visible={!live} />
       {!live && <LandingScreen requesting={camera.status === "requesting"} error={camera.error} onStart={camera.start} />}
       {diagnostics && (live || diagnostics.hasLog) && <DiagnosticPanel session={diagnostics} />}

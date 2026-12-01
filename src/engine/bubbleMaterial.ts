@@ -1,4 +1,6 @@
-const SIZE = 256
+export const baseBubbleTextureSize = 256
+export const highBubbleTextureSize = 384
+export const highestBubbleTextureSize = 512
 const TAU = Math.PI * 2
 const SPECTRAL_WAVELENGTHS = [650, 530, 455]
 
@@ -13,18 +15,18 @@ function reflection(angle: number, center: number, radius: number, width: number
     * Math.exp(-((radius / width) ** 2))
 }
 
-export function createBubbleMaterial(variant: number) {
+export function createBubbleMaterial(variant: number, size = baseBubbleTextureSize) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = SIZE
+  canvas.width = canvas.height = size
   const context = canvas.getContext('2d')!
-  const texture = context.createImageData(SIZE, SIZE)
+  const texture = context.createImageData(size, size)
   const phase = variant * 1.63
   const tint = 104 + variant * 12
 
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const u = (x + 0.5) / SIZE * 2.1 - 1.05
-      const v = (y + 0.5) / SIZE * 2.1 - 1.05
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x + 0.5) / size * 2.1 - 1.05
+      const v = (y + 0.5) / size * 2.1 - 1.05
       const angle = Math.atan2(v, u)
       const radius = Math.hypot(u, v) / (1 + 0.007 * Math.sin(3 * angle + phase))
       if (radius > 1.005) continue
@@ -46,7 +48,7 @@ export function createBubbleMaterial(variant: number) {
       const white = Math.min(0.92, brightArc + windowReflection + secondary + glint)
       const darkRim = Math.exp(-(((radius - 0.982) / 0.009) ** 2)) * (0.12 + 0.19 * Math.max(0, Math.cos(angle * 2)))
       const alpha = film + white * (1 - film) + darkRim * (1 - film) * (1 - white)
-      const index = (y * SIZE + x) * 4
+      const index = (y * size + x) * 4
       const weight = film * (1 - white)
 
       for (let channel = 0; channel < 3; channel++) {

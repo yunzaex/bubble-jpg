@@ -238,7 +238,7 @@ Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역
 settings                          [닫기]
 filter
 [ night flash ] [ daydream ] [ faded memory ] [ original ]
-grain                         35%
+grain                         45%
 [────────●──────────────]
 date stamp                      ON
 mirror camera                   ON
@@ -249,13 +249,13 @@ sound effects                   ON
 | 설정 | 기본값 | 동작 |
 |---|---|---|
 | Filter | Night Flash | 3종 + Original |
-| Grain | 35% | 슬라이더, 0~100% |
+| Grain | Night Flash 45%, Daydream 70%, Faded Memory 75%, Original 0% | 프리셋 선택 시 기본값 적용. 선택 후 0~100% 조절. Original은 우회 |
 | Date Stamp | ON | 화면·저장 결과물에 날짜 추가 |
 | Mirror Camera | ON | 화면과 랜드마크에 일관되게 적용 |
 | Sound Effects | ON | 비눗방울 및 셔터 효과음 |
 | Reset | - | 모든 기본값 복원 |
 
-필터 썸네일은 동일한 사진에 각각의 필터를 적용한 비교 이미지로 제작한다. Original 선택 시 필터와 노이즈를 우회한다.
+필터 썸네일은 동일한 사진에 각각의 필터를 적용한 비교 이미지로 제작한다. Original 선택 시 필터와 노이즈를 우회한다. Phase 2-B의 Filter Lab은 최종 설정 디자인과 별개인 개발 도구다. 사용자가 실제 웹캠에서 Filter Lab으로 조정해 내보낸 [파라미터](RENDERING.md)를 최종 프리셋에 사용한다.
 
 ### 2.6 Screen 06 — 촬영 및 녹화 상태
 

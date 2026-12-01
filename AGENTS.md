@@ -41,8 +41,10 @@ capture photos or record videos.
 - Combine bubbles and webcam frames before post-processing.
 - Release camera tracks and animation loops when finished.
 - Detect browser recording support at runtime.
-- Prefer Canvas 2D for the initial PoC; move to WebGL2 only
-  when needed to achieve the target visual quality.
+- Render bubbles with WebGL2/GLSL by default and keep Canvas 2D as the fallback.
+- Composite video, bubbles, and effects into one exportable Canvas. Keep debug
+  overlays and controls out of future exports. Preserve simulation state across
+  renderer switches and WebGL context loss or restoration.
 
 ## Design Rules
 

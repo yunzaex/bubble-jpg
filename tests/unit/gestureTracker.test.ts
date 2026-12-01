@@ -26,3 +26,18 @@ it('smooths matching hands independently of MediaPipe order and does not draw mi
   expect(returnedLate.landmarks.hands[0][0].x).toBe(shifted[0].x)
   expect(returnedLate.landmarks.faces[0][13].y).toBe(face(0.4)[13].y)
 })
+
+it('measures mouth proximity in face widths independently of zoom', () => {
+  const originalHand = hand('circle', { offset: 0.60 })
+  const originalFace = face(0.22)
+  const zoom = (points: typeof originalHand) => points.map((point) => ({
+    ...point, x: 0.5 + (point.x - 0.5) * 1.4, y: 0.5 + (point.y - 0.5) * 1.4,
+  }))
+  const sample = (hands: typeof originalHand[], faces: typeof originalFace[]) =>
+    new GestureTracker().update(frame(0, { hands, faces })).gesture.hands[0]
+  const near = sample([originalHand], [originalFace]).distance!
+  expect(near).toBeLessThan(0.42)
+  expect(sample([zoom(originalHand)], [zoom(originalFace)]).distance).toBeCloseTo(near)
+  expect(sample([hand('circle')], [originalFace]).distance).toBeGreaterThan(0.57)
+  expect(sample([originalHand], []).distance).toBeUndefined()
+})

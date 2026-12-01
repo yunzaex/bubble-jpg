@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
     context.fill = new Proxy(context.fill, {
       apply(fill, receiver: CanvasRenderingContext2D, args) {
         const { canvas, fillStyle } = receiver
-        if (canvas.matches('canvas[role="button"]')) {
+        if (canvas.matches('[data-debug-layer]')) {
           if (fillStyle === '#aaffde') canvas.dataset.debugHands = 'true'
           if (fillStyle === '#fff9b9') canvas.dataset.debugFaces = 'true'
         }
@@ -34,10 +34,24 @@ test.beforeEach(async ({ page }) => {
     })
 
     let inferenceFrames = 0
+    const compositors = new WeakSet<HTMLCanvasElement>()
+    const webglCanvases = new WeakSet<HTMLCanvasElement>()
+    const createContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = new Proxy(createContext, {
+      apply(target, receiver: HTMLCanvasElement, args) {
+        const result = Reflect.apply(target, receiver, args)
+        if (args[0] === 'webgl2' && result) webglCanvases.add(receiver)
+        return result
+      },
+    })
     context.drawImage = new Proxy(context.drawImage, {
       apply(drawImage, receiver: CanvasRenderingContext2D, args) {
-        if (args[0] instanceof HTMLVideoElement && !receiver.canvas.isConnected) {
-          document.documentElement.dataset.inferenceFrames = String(++inferenceFrames)
+        if (args[0] instanceof HTMLVideoElement) {
+          if (receiver.getTransform().a < 0) compositors.add(receiver.canvas)
+          else if (!receiver.canvas.isConnected) document.documentElement.dataset.inferenceFrames = String(++inferenceFrames)
+        }
+        if (compositors.has(receiver.canvas) && webglCanvases.has(args[0])) {
+          document.querySelector<HTMLCanvasElement>('canvas[role="button"]')!.dataset.compositedWebgl = 'true'
         }
         return Reflect.apply(drawImage, receiver, args)
       },
@@ -53,8 +67,11 @@ test('detects two hands and a face together and restarts after releasing the cam
   const detection = /Tracking (?!0\.0)\d+\.\d FPS\s+Hands 2\s+Faces 1\s+Pair \d+\.\d ms/
   await expect(debug).toHaveText(detection, { timeout: 25_000 })
   const canvas = page.getByRole('button', { name: 'Make a bubble' })
-  await expect(canvas).toHaveAttribute('data-debug-hands', 'true')
-  await expect(canvas).toHaveAttribute('data-debug-faces', 'true')
+  const overlay = page.locator('canvas[data-debug-layer]')
+  await expect(overlay).toHaveAttribute('data-debug-hands', 'true')
+  await expect(overlay).toHaveAttribute('data-debug-faces', 'true')
+  await expect(canvas).not.toHaveAttribute('data-debug-hands', 'true')
+  await expect(canvas).not.toHaveAttribute('data-debug-faces', 'true')
   const samples = await debug.evaluate((element) => new Promise<string[]>((resolve) => {
     const measurements: string[] = []
     const observer = new MutationObserver(() => {
@@ -75,6 +92,8 @@ test('detects two hands and a face together and restarts after releasing the cam
   await expect.poll(() => track.evaluate((cameraTrack) => cameraTrack.readyState)).toBe('ended')
   await enable.click()
   await expect(debug).toHaveText(detection, { timeout: 25_000 })
+  await canvas.click({ position: { x: 140, y: 315 } })
+  await expect(canvas).toHaveAttribute('data-composited-webgl', 'true')
 })
 
 for (const path of ['/', '/?debug=false']) {
@@ -112,7 +131,7 @@ for (const path of ['/', '/?debug=false']) {
 }
 
 test('does not display diagnostics in the production build with debug requested', async ({ page }) => {
-  await page.goto('http://127.0.0.1:5176/?debug=true')
+  await page.goto('http://127.0.0.1:5176/?debug=true&renderLab=true')
   await page.getByRole('button', { name: 'Enable camera' }).click()
   await expect.poll(async () => Number(await page.locator('html').getAttribute('data-inference-frames')), {
     timeout: 25_000,
@@ -121,6 +140,11 @@ test('does not display diagnostics in the production build with debug requested'
   const canvas = page.getByRole('button', { name: 'Make a bubble' })
   await expect(page.getByLabel(debugLabel)).toHaveCount(0)
   await expect(page.getByLabel('Gesture tracking')).toHaveCount(0)
+  await expect(page.getByLabel('Bubble interaction')).toHaveCount(0)
+  await expect(page.getByLabel('Webcam diagnostics')).toHaveCount(0)
+  await expect(page.getByLabel('Bubble renderer')).toHaveCount(0)
+  await canvas.click({ position: { x: 140, y: 315 } })
+  await expect(canvas).toHaveAttribute('data-composited-webgl', 'true')
   await expect(canvas).not.toHaveAttribute('data-debug-hands', 'true')
   await expect(canvas).not.toHaveAttribute('data-debug-faces', 'true')
 })

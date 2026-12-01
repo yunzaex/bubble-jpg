@@ -1,13 +1,24 @@
 import { Camera, VideoOff } from "lucide-react";
-import { useRef } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useCamera } from "../features/camera/useCamera";
 import { CameraScene } from "./CameraScene";
+import { DiagnosticPanel } from "../features/diagnostics/DiagnosticPanel";
+import { DiagnosticSession } from "../features/diagnostics/diagnosticSession";
+
+const RendererLab = import.meta.env.DEV ? lazy(() => import("./RendererLab")) : null;
 
 export function App() {
   const video = useRef<HTMLVideoElement>(null);
   const camera = useCamera(video);
   const live = camera.status === "live";
   const requesting = camera.status === "requesting";
+  const [diagnostics] = useState(() => import.meta.env.DEV
+    && new URLSearchParams(window.location.search).get("debug") === "true"
+    ? new DiagnosticSession() : undefined);
+
+  if (RendererLab && diagnostics && new URLSearchParams(window.location.search).get("renderLab") === "true") {
+    return <Suspense fallback={null}><RendererLab /></Suspense>;
+  }
 
   return (
     <main className="camera-stage relative isolate overflow-hidden">
@@ -21,7 +32,7 @@ export function App() {
       />
       {live ? (
         <>
-          <CameraScene videoRef={video} />
+          <CameraScene videoRef={video} diagnostics={diagnostics} />
           <header className="camera-header pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between">
             <h1 className="brand camera-brand">bubble.jpg</h1>
             <button
@@ -67,6 +78,7 @@ export function App() {
           </div>
         </section>
       )}
+      {diagnostics && (live || diagnostics.hasLog) && <DiagnosticPanel session={diagnostics} />}
     </main>
   );
 }

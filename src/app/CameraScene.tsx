@@ -1,25 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { startScene } from "../engine/scene";
+import type { RendererStatus } from "../engine/scene";
 import { GestureTracker } from "../features/gestures/gestureTracker";
+import type { DiagnosticSession } from "../features/diagnostics/diagnosticSession";
+import { FilterLab } from "./FilterLab";
 
 type TrackingStatus = "loading" | "ready" | "error";
 
 export function CameraScene({
   videoRef,
+  diagnostics,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
+  diagnostics?: DiagnosticSession;
 }) {
-  const debugEnabled =
-    import.meta.env.DEV &&
-    new URLSearchParams(window.location.search).get("debug") === "true";
+  const debugEnabled = Boolean(diagnostics);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const overlayRef = useRef<HTMLCanvasElement>(null);
   const debugRef = useRef<HTMLOutputElement>(null);
   const gestureRef = useRef<HTMLOutputElement>(null);
+  const bubbleDebugRef = useRef<HTMLOutputElement>(null);
   const sceneRef = useRef<ReturnType<typeof startScene>>(null);
   const [tracking, setTracking] = useState<TrackingStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const [renderError, setRenderError] = useState(false);
+  const [renderer, setRenderer] = useState<RendererStatus>("loading");
+  const preferWebGL = renderer === "webgl2" || renderer === "context-lost" || renderer === "render-failed";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,10 +34,10 @@ export function CameraScene({
     if (!canvas || !video) return;
 
     try {
-      const debug = debugRef.current && gestureRef.current
-        ? { performance: debugRef.current, gesture: gestureRef.current }
+      const debug = debugRef.current && gestureRef.current && bubbleDebugRef.current && overlayRef.current
+        ? { performance: debugRef.current, gesture: gestureRef.current, bubbles: bubbleDebugRef.current, layer: overlayRef.current }
         : undefined;
-      const scene = startScene(canvas, video, debug);
+      const scene = startScene(canvas, video, debug, diagnostics, debug ? setRenderer : undefined);
       sceneRef.current = scene;
       return () => {
         scene.stop();
@@ -42,14 +49,14 @@ export function CameraScene({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRenderError(true);
     }
-  }, [videoRef]);
+  }, [videoRef, diagnostics]);
 
   useEffect(() => {
     const scene = sceneRef.current;
     const video = videoRef.current;
     if (!scene || !video) return;
     const abort = new AbortController();
-    const gestures = new GestureTracker();
+    const gestures = new GestureTracker(diagnostics);
     let cleanup: (() => void) | undefined;
 
     function fail(error: unknown) {
@@ -57,6 +64,7 @@ export function CameraScene({
       cleanup?.();
       cleanup = undefined;
       scene?.setTracking();
+      diagnostics?.report("tracking", { action: "failed" });
       setTracking("error");
     }
 
@@ -85,6 +93,7 @@ export function CameraScene({
           close();
         };
         setTracking("ready");
+        diagnostics?.report("tracking", { action: "started" });
       } catch (error) {
         if (!abort.signal.aborted) fail(error);
       }
@@ -95,8 +104,9 @@ export function CameraScene({
       abort.abort();
       cleanup?.();
       scene.setTracking();
+      diagnostics?.report("tracking", { action: "stopped" });
     };
-  }, [attempt, videoRef]);
+  }, [attempt, videoRef, diagnostics]);
 
   return (
     <>
@@ -118,13 +128,39 @@ export function CameraScene({
           event.preventDefault();
           if (event.repeat) return;
           const { clientWidth, clientHeight } = event.currentTarget;
-          sceneRef.current?.spawn(clientWidth / 2, clientHeight / 2);
+          sceneRef.current?.spawn(clientWidth / 2, clientHeight / 2, "keyboard");
         }}
       />
       {debugEnabled && (
-        <div className="debug-panel">
-          <output ref={debugRef} aria-live="off" aria-label="Performance and tracking" />
-          <output ref={gestureRef} aria-live="off" aria-label="Gesture tracking" />
+        <>
+          <canvas ref={overlayRef} data-debug-layer className="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
+          <div className="debug-panel">
+            <output ref={debugRef} aria-live="off" aria-label="Performance and tracking" />
+            <output ref={gestureRef} aria-live="off" aria-label="Gesture tracking" />
+            <output ref={bubbleDebugRef} aria-live="off" aria-label="Bubble interaction" />
+          </div>
+        </>
+      )}
+      {import.meta.env.DEV && debugEnabled && !renderError && (
+        <FilterLab onChange={(settings) => sceneRef.current?.setFilter(settings)} />
+      )}
+      {import.meta.env.DEV && debugEnabled && (
+        <div className="renderer-controls">
+          <button
+            aria-pressed={preferWebGL}
+            disabled={renderError || renderer === "loading"}
+            onClick={() => sceneRef.current?.setWebGLPreferred(!preferWebGL)}
+          >
+            {preferWebGL ? "Use Canvas 2D" : renderer === "unavailable" ? "Retry WebGL2" : "Use WebGL2"}
+          </button>
+          <a href="?debug=true&renderLab=true" target="_blank" rel="noreferrer">Renderer lab</a>
+          <output aria-live="polite" aria-label="Bubble renderer">
+            {renderer === "webgl2" ? "WebGL2 · procedural, no focus blur"
+              : renderer === "loading" ? "Loading WebGL2…"
+              : renderer === "unavailable" ? "WebGL2 unavailable · Canvas 2D active"
+              : renderer === "context-lost" ? "WebGL2 context lost · Canvas 2D active"
+              : renderer === "render-failed" ? "WebGL2 output unavailable · Canvas 2D active" : "Canvas 2D"}
+          </output>
         </div>
       )}
       {renderError ? (

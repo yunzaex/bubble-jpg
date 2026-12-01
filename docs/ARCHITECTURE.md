@@ -11,7 +11,7 @@
 | Icon | Lucide React | 일관된 라인 아이콘 |
 | Gesture Detection | MediaPipe Tasks Vision (`@mediapipe/tasks-vision`) | 손·얼굴 랜드마크 추출 |
 | Camera | MediaDevices API | 실시간 웹캠 영상 |
-| Rendering | Canvas 2D → WebGL2 | 비눗방울 및 영상 효과 |
+| Rendering | WebGL2/GLSL + 최종 Canvas 2D 합성 | WebGL2 기본 방울 렌더러, Canvas 2D 대체 경로 |
 | Shader | GLSL | 빛 반사, 색수차, 굴절 |
 | Animation | requestAnimationFrame | 실시간 렌더링 |
 | Audio | Web Audio API | 비눗방울 및 셔터 효과음 |
@@ -91,15 +91,11 @@ bubble-jpg/
 │   │   └── settings/
 │   │       └── useSettings.ts
 │   ├── engine/
-│   │   ├── renderer/
-│   │   │   ├── canvasRenderer.ts
-│   │   │   └── webglRenderer.ts
-│   │   ├── physics/
-│   │   │   ├── bubblePhysics.ts
-│   │   │   └── collision.ts
-│   │   └── shaders/
-│   │       ├── bubble.frag.glsl
-│   │       └── postprocess.frag.glsl
+│   │   ├── scene.ts
+│   │   ├── bubbleRenderer.ts
+│   │   ├── webglBubbleRenderer.ts
+│   │   ├── bubbleShader.ts
+│   │   └── bubbleFeedback.ts
 │   ├── hooks/
 │   ├── lib/
 │   ├── types/
@@ -123,9 +119,18 @@ bubble-jpg/
 | `filterPresets.ts` | 필터별 파라미터 |
 | `photoCapture.ts`, `videoRecorder.ts`, `downloadFile.ts` | JPEG 생성, 영상 녹화, 다운로드 |
 | `useSettings.ts` | 설정 상태 및 저장 |
-| `canvasRenderer.ts`, `webglRenderer.ts` | 초기 2D 렌더러 및 선택적 WebGL 렌더러 |
+| `scene.ts`, `bubbleRenderer.ts`, `webglBubbleRenderer.ts` | 최종 합성, Canvas 2D 대체, WebGL2 기본 방울 렌더러 |
 | `bubblePhysics.ts`, `collision.ts` | 이동·변형 및 충돌 감지 |
-| `bubble.frag.glsl`, `postprocess.frag.glsl` | 비눗방울 및 후처리 셰이더 |
+| `bubbleShader.ts` | 비눗방울 GLSL 셰이더 |
+| `postprocess.ts`, `postprocessShader.ts` | 합성된 프레임에 공통 색 보정, 고정 그레인 및 비네팅 적용 |
+
+### 현재 합성 및 후처리 경계
+
+`scene.ts`가 카메라 크롭·미러링과 최대 DPR 3의 최종 Canvas를 관리한다. CSS 픽셀로 저장한 동일한 방울을 WebGL2 또는 Canvas 2D가 읽는다. WebGL2는 투명 버퍼에 모아서 그리고, 그 버퍼를 최종 Canvas에 1:1로 합성한다. 카메라 위에 방울과 비누막·터짐을 합쳐 하나의 프레임을 만든다. GPU 초기화나 복구에 실패하면 Canvas 2D가 같은 프레임을 이어서 렌더링한다. 컨텍스트가 돌아오면 자원만 다시 만들며 카메라나 시뮬레이션은 재시작하지 않는다.
+
+색 보정이 켜진 프레임은 같은 크기의 Canvas 2D에서 한 번 합성한다. WebGL 호환 셰이더가 이 프레임을 재사용 텍스처에 올려 화면 전체를 한 번 그리고, 화면에 연결된 고정 Canvas에 1:1로 전달한다. 기존 WebGL2 방울 레이어와 Canvas 2D 방울 대체 경로에 같은 셰이더를 적용할 수 있다. GPU 경로가 실패하면 네이티브 Canvas 필터와 합성 연산으로 근사한다. Original은 최종 Canvas에 직접 합성해 중간 텍스처 업로드를 생략한다. 색 보정에 JS 픽셀 읽기나 GPU readback을 사용하지 않는다.
+
+최종 Canvas는 화면과 향후 JPEG·`captureStream()`의 단일 출처다. 동일한 CSS 크롭·반전·최대 DPR 3 정책을 양쪽 방울 렌더러, 합성 버퍼, 최종 Canvas에 적용한다. 랜드마크·기준점·충돌 위치는 같은 좌표의 독립된 개발 오버레이 Canvas에 그린다. 핸들러는 필터 설정값만 장면에 전달하므로 필터 조작이 추론이나 RAF를 재시작하지 않는다.
 
 ## 4. 상태 및 데이터 모델
 
@@ -165,7 +170,6 @@ interface Bubble {
   opacity: number;
   deformation: number;
   createdAt: number;
-  lifetime: number;
   phase: 'growing' | 'floating' | 'popping';
 }
 ```
@@ -183,14 +187,14 @@ interface CameraSettings {
 
 const DEFAULT_SETTINGS: CameraSettings = {
   filter: 'night-flash',
-  grain: 0.35,
+  grain: 0.45,
   showDateStamp: false,
   mirrorCamera: true,
   soundEnabled: true,
 };
 ```
 
-`Original`에서는 저장된 grain 값과 관계없이 색감 및 그레인 후처리를 우회하고 비눗방울만 합성한다. 날짜는 독립 옵션이다. 프리셋별 grain 초기값과 사용자가 조절하는 전역 grain 값의 결합 정책은 기존 설계에 구체적으로 확정되지 않았으므로 PoC에서 결정한다.
+`Original`은 카메라·방울·터짐 합성에 후처리를 적용하지 않는다. 사용자가 실제 웹캠으로 확정한 [프리셋 값](RENDERING.md)은 `filterPresets.ts`에 있다. `createFilterSettings()`는 Night Flash로 시작하고 각 선택과 초기화에 독립적인 설정 사본을 제공한다. 프리셋 선택 시 그레인도 해당 기본값인 Night Flash 0.45, Daydream 0.70, Faded Memory 0.75, Original 0.00으로 설정한다. 같은 프리셋 안에서는 그레인만 조정할 수 있고 Filter Lab의 임시 Original 비교에서 돌아오면 조정값을 유지한다. 날짜는 후속 독립 옵션이다.
 
 ## 5. 제스처 인식
 
@@ -212,21 +216,22 @@ $$d_{\text{pinch}}=\frac{\|p_4-p_8\|}{s_{\text{hand}}}$$
 
 $$r_{\text{mouth}}=\frac{h_{\text{mouth}}}{w_{\text{mouth}}}$$
 
-입을 오므리고 있는 시간 동안 크기를 증가시킨다. 손이 입을 가리는 상황에서 얼굴 추적 손실을 일시적으로 허용한다.
+입술 안쪽 위·아래의 중점과 엄지·검지 다각형의 중심 사이의 2D 거리를 볼 사이 너비(랜드마크 234·454)로 나눈다. 카메라 비율을 보정한 좌표에서 계산하며 화면 크롭은 합성과 검지 충돌에 적용한다. 근접 진입 기준은 0.42, 이탈 기준은 0.57이다. 손이 입을 가려 검출이 잠시 끊기면 상태를 유예하고 성장 시간은 정지한다.
 
 ### 5.3 상태 전환
 
 ```mermaid
 stateDiagram-v2
   [*] --> IDLE
-  IDLE --> READY: 원 모양 감지
+  IDLE --> READY: 원 모양 유지
   READY --> IDLE: 원 해제 / 취소
-  READY --> BLOWING: 입 오므림
-  BLOWING --> RELEASING: 입 닫기 또는 원 해제
-  RELEASING --> IDLE: 비눗방울 분리 완료
+  READY --> BLOWING: 원과 입 모양 유지 및 근접
+  BLOWING --> RELEASING: 입 풀기 / 원 해제 / 거리 이탈
+  RELEASING --> READY: 원 유지
+  RELEASING --> IDLE: 원 해제
 ```
 
-떠다니는 비눗방울은 제스처 상태와 독립적으로 유지한다. 터뜨리기는 검지만 펼쳐진 상태에서 floating 비눗방울에 대해 처리하며 생성 중인 객체에는 적용하지 않는다.
+손과 입의 유지 시간은 별도로 측정하므로 어느 쪽이 먼저 시작되어도 된다. 중립 입 재입력 제한은 다음 성장에만 적용하며 원이 유지되면 분리 직후 막을 다시 표시한다. 떠다니는 방울은 제스처 상태와 독립적으로 유지한다. 검지만 펼친 상태는 떠다니는 방울을 터뜨릴 때 사용한다.
 
 ### 5.4 오인식 방지 및 초기값
 
@@ -234,9 +239,11 @@ stateDiagram-v2
 |---|---|
 | OK 제스처 유지 시간 | 150ms |
 | 입 모양 유지 시간 | 120ms |
+| 입 모양 해제 확인 | 90ms |
+| 재입력용 중립 입 | 100ms |
 | 인식 손실 허용 시간 | 200ms |
 | 비눗방울 성장 시간 | 최대 4초 |
-| 터뜨리기 재입력 제한 | 120ms |
+| 근접 진입 / 이탈 | 얼굴 너비의 0.42 / 0.57 |
 | 인식 모델 실행 주기 | 15~24fps |
 | 화면 렌더링 주기 | 30~60fps |
 
@@ -251,7 +258,7 @@ stateDiagram-v2
 
 $$r(t)=\min(r_{\max},r_0+kt)$$
 
-입을 오므리는 시간이 길어질수록 비눗방울이 커진다. 이전 시뮬레이션 예시의 0.2~4초와 `10 + duration × 17` 픽셀 반지름은 설명용으로 실제 값은 구현 시 조정한다.
+`t`는 성장 상태에서 원·입 모양·근접이 연속으로 관측된 구간의 합이다. 입을 미리 오므린 시간과 관측이 끊긴 구간은 합산에서 제외한다. 초당 17 CSS px씩 최대 4초 동안 성장한다. 막에서 구한 초기 반지름은 10–32 CSS px로 제한하고 성장은 80 CSS px에서 멈춘다. 성장 반지름은 손 위치 갱신과 별도로 유지하며 분리 시 현재 반지름과 재질을 그대로 넘긴다.
 
 ### 이동
 
@@ -259,16 +266,15 @@ $$x_{t+\Delta t}=x_t+v_x\Delta t$$
 
 $$y_{t+\Delta t}=y_t+v_y\Delta t$$
 
-사인 함수 및 작은 랜덤 변화를 혼합해 천천히 떠오르고 좌우로 흔들리도록 한다. 크기와 가상 깊이에 따라 속도·초점 흐림을 달리한다.
+각 방울은 무작위 방향으로 시작해 시간에 따라 진행 방향이 서서히 바뀐다. 가장자리에서 안쪽으로 유도하는 속도를 부드럽게 혼합하고, 화면 크기가 바뀌면 중심을 새 경계 안으로 보정한다. 방울끼리 겹칠 수 있으며 시간이 지나도 크기·투명도가 유지된다. 기본 한도 40개에는 성장 중인 방울의 자리도 포함한다. 빈 자리가 생기면 다시 생성할 수 있다.
 
 | 상황 | 시각 효과 |
 |---|---|
 | 생성 및 성장 | 손가락 사이에서 시작하고 얇은 막의 무지갯빛 변화 |
-| 분리 | 타원으로 살짝 찌그러졌다가 원형 복원 |
-| 이동 | 천천히 상승하고 좌우로 흔들림 |
+| 분리 | 같은 재질·크기·회전 자세를 유지하며 떠다니기 시작 |
+| 이동 | 천천히 상하좌우 이동하며 경계에서 방향 변경 |
 | 주변 손 움직임 | 가까운 비눗방울이 약간 밀림 (핵심 완료 후 추가) |
-| 터짐 | 작은 물방울, 짧은 팝 효과음 |
-| 수명 종료 | 화면 밖으로 사라지거나 자연스럽게 터짐 |
+| 터짐 | 약 320ms 동안 막 조각이 수축하고 작은 투명 물방울이 흩어짐 |
 
 ### 충돌
 

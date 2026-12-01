@@ -25,6 +25,8 @@ export function face(ratio: number) {
   const points = Array.from({ length: 478 }, () => ({ x: 0.55, y: 0.5, z: 0, visibility: 1 }))
   points[61].x = 0.5
   points[291].x = 0.6
+  points[234].x = 0.38
+  points[454].x = 0.72
   points[13].y -= ratio * 0.1 * (16 / 9) / 2
   points[14].y += ratio * 0.1 * (16 / 9) / 2
   return points
@@ -35,4 +37,10 @@ export function frame(timestamp: number, overrides: Partial<LandmarkFrame> = {})
     timestamp, hands: [], faces: [], handedness: [], aspectRatio: 16 / 9, milliseconds: 23,
     ...overrides,
   }
+}
+
+// Quarter-turn a known OK pose around the image's vertical axis. Its 3D angles
+// and distances survive the rotation even though its projected ring is a line.
+export function edgeOnCircle() {
+  return hand('circle', { offset: 0.60 }).map((point) => ({ ...point, x: 0.55, z: point.x - 0.60 }))
 }

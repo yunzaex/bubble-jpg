@@ -12,6 +12,7 @@ import { CameraError, CameraLoading } from "./CameraFeedback";
 
 import { serviceFilter } from "../features/settings/settings";
 import type { CameraSettings } from "../features/settings/settings";
+import { useCapture } from "../features/capture/useCapture";
 
 type TrackingStatus = "loading" | "ready" | "error";
 
@@ -30,6 +31,7 @@ export function CameraScene({
 }) {
   const debugEnabled = Boolean(diagnostics);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const capture = useCapture(canvasRef, videoRef, settings.showDateStamp);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const debugRef = useRef<HTMLOutputElement>(null);
   const gestureRef = useRef<HTMLOutputElement>(null);
@@ -197,7 +199,10 @@ export function CameraScene({
         setTracking("loading");
         setAttempt((value) => value + 1);
       }} />}
-      <CameraControls filter={filterPresets[activeFilter.preset].name} onStop={onStop}
+      {capture.flash && <div className="capture-flash" aria-hidden="true" />}
+      <CameraControls filter={filterPresets[activeFilter.preset].name} onStop={() => { void capture.stop().then(onStop); }}
+        onCapture={() => { void capture.photo(); }} onRecord={() => { void capture.record(); }}
+        captureStatus={capture.status} photoBusy={capture.photoBusy} elapsed={capture.elapsed} message={capture.message}
         settings={settings} onSettingsChange={(next) => {
           // Any explicit service settings action returns from the temporary lab preview.
           setLab(null);

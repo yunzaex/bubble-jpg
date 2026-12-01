@@ -381,3 +381,19 @@ button:focus-visible { outline-offset: 4px; }
 .settings-reset { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; margin-top: 16px; border-top: 1px solid var(--camera-border); padding-top: 12px; color: var(--camera-secondary); font-size: 12px; }
 .settings-reset:hover { color: var(--camera-ink); }
 @media (prefers-reduced-motion: reduce) { .settings-panel { animation: none; } }
+
+.recording-indicator {
+  position: absolute; z-index: 20; top: 20px; left: 50%; transform: translateX(-50%);
+  padding: 5px 10px; border-radius: 999px; background: rgb(0 0 0 / 55%);
+  color: #fff; font: 500 14px/20px Rokkitt, serif; pointer-events: none;
+}
+.recording-indicator span { color: #e05252; }
+.capture-message {
+  position: absolute; z-index: 20; left: 50%; bottom: 105px; transform: translateX(-50%);
+  max-width: min(90%, 420px); text-align: center; color: white; font: 400 13px/1.4 Inter, sans-serif;
+  pointer-events: none;
+}
+.capture-message:not(:empty) { padding: 6px 10px; border-radius: 8px; background: rgb(0 0 0 / 70%); }
+.capture-flash { position: absolute; inset: 0; z-index: 15; background: rgb(255 255 255 / 60%); pointer-events: none; animation: capture-flash 180ms ease-out forwards; }
+@keyframes capture-flash { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .capture-flash { animation: none; background: rgb(255 255 255 / 15%); } }

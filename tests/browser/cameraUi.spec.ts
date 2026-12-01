@@ -66,7 +66,7 @@ test('shows the landing, permission prompt, denial and a successful retry withou
   await expect(page.getByLabel('Current filter')).toHaveText('Night Flash')
   await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeEnabled()
   for (const label of ['Take a photo', 'Record video']) {
-    await expect(page.getByRole('button', { name: label })).toBeDisabled()
+    await expect(page.getByRole('button', { name: label })).toBeEnabled()
   }
   await expect(page.getByLabel('Performance and tracking')).toHaveCount(0)
   await expect(page.getByText('Filter Lab', { exact: true })).toHaveCount(0)
@@ -128,10 +128,14 @@ test('retries gesture detection and opens the guide without restarting the camer
   await expect(guide).toHaveCount(0)
   for (const label of ['Take a photo', 'Record video']) {
     const control = page.getByRole('button', { name: label })
-    await expect(control).toBeDisabled()
+    await expect(control).toBeEnabled()
     const bounds = await control.boundingBox()
     expect(bounds).not.toBeNull()
     await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2)
+    if (label === 'Record video') {
+      await expect(page.getByRole('button', { name: 'Stop recording' })).toBeVisible()
+      await page.getByRole('button', { name: 'Stop recording' }).click()
+    }
   }
   await expect(field).toContainText('Floating 1')
   expect(await video.evaluate((element: HTMLVideoElement, original) => element.srcObject === original, stream)).toBe(true)

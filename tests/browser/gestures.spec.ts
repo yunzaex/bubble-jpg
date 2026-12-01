@@ -110,7 +110,7 @@ async function startTracking(page: Page, path: string, useCanvas2d = false) {
   await page.goto(path)
   await page.getByRole('button', { name: 'Enable camera' }).click()
   await expect(page.getByRole('button', { name: 'Stop camera' })).toBeVisible()
-  await expect(page.getByText('Loading hand and face tracking…')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'getting things ready...' })).toHaveCount(0)
   if (useCanvas2d) {
     await page.getByRole('button', { name: 'Use Canvas 2D' }).click()
     await expect(page.getByLabel('Bubble renderer')).toHaveText('Canvas 2D')

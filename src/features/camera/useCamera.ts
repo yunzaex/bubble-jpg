@@ -8,20 +8,20 @@ function cameraError(error: unknown) {
   switch (name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return 'Camera permission was denied. Allow camera access in your browser and try again.'
+      return { title: 'camera access is off', message: 'Camera permission was denied. Enable camera access in your browser settings.' }
     case 'NotFoundError':
-      return 'No camera was found. Connect a camera and try again.'
+      return { title: 'no camera found', message: 'Connect a camera and try again.' }
     case 'NotReadableError':
     case 'AbortError':
-      return 'The camera is unavailable. Close other apps using it and try again.'
+      return { title: 'camera unavailable', message: 'Close other apps using your camera and try again.' }
     default:
-      return 'The camera could not start. Check your camera and try again.'
+      return { title: 'camera unavailable', message: 'Check your camera and try again.' }
   }
 }
 
 export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
   const [status, setStatus] = useState<CameraStatus>('idle')
-  const [message, setMessage] = useState('')
+  const [error, setError] = useState<{ title: string; message: string }>()
   const [request, setRequest] = useState(0)
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
 
     let cancelled = false
     let stream: MediaStream | undefined
-    const onEnded = () => fail('The camera disconnected. Reconnect it and try again.')
+    const onEnded = () => fail({ title: 'camera disconnected', message: 'Reconnect your camera and try again.' })
     function release() {
       if (!stream || !video) return
       for (const track of stream.getTracks()) {
@@ -44,11 +44,11 @@ export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
       stream = undefined
     }
 
-    function fail(text: string) {
+    function fail(failure: NonNullable<typeof error>) {
       cancelled = true
       release()
       setStatus('error')
-      setMessage(text)
+      setError(failure)
       setRequest(0)
     }
 
@@ -62,7 +62,7 @@ export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
     async function start() {
       if (!video) return
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-        fail('Camera access requires HTTPS or localhost in a supported browser.')
+        fail({ title: 'camera unavailable', message: 'Camera access requires HTTPS or localhost in a supported browser.' })
         return
       }
 
@@ -97,9 +97,9 @@ export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
 
   return {
     status,
-    message,
+    error,
     start() {
-      setMessage('')
+      setError(undefined)
       setStatus('requesting')
       setRequest((previous) => previous + 1)
     },

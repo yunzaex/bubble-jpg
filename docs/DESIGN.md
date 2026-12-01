@@ -1,4 +1,4 @@
-# DESIGN — Figma 디자인 명세
+# DESIGN — 디자인 명세
 
 ## 1. 디자인 시스템
 
@@ -153,7 +153,7 @@ Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역
 | CTA | `enable camera`, 높이 48px |
 | Privacy Notice | `your camera stays on your device.` |
 
-카메라를 켜면 초기 배경 비눗방울이 자연스럽게 이어지다가 사용자 생성 비눗방울과 혼동되지 않도록 서서히 사라진다.
+Phase 3-A에서는 기존 재질의 비눗방울을 랜딩 가장자리에 배치하고 카메라 진입 시 400ms 동안 페이드아웃한다. 로고와 태그라인은 중앙에 두고, 세 개 제스처 그림 아래에 CTA와 개인정보 안내를 배치한다. 가운데 항목에 분리 힌트를 표시하며 동작 감소 설정에서는 방울을 정적으로 그린다.
 
 ### 2.2 Screen 02 — 권한 및 로딩
 
@@ -196,6 +196,10 @@ Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역
 | Recording Indicator | 상단 중앙 | Rokkitt 14px, 빨간 점 및 시간 |
 | Timestamp | 우측 하단 | Rokkitt 24px 기준, 옵션 ON 시 |
 
+#### Phase 3-A 구현 배치
+
+우측 상단에 가이드와 카메라 종료를 두고, 하단 좌측에는 설정과 필터 이름, 중앙에는 56px 셔터, 그 오른쪽에는 40px 녹화 버튼을 둔다. 버튼 배경은 밝은 영상에서도 아이콘을 구별할 수 있도록 어두운 소형 오버레이를 사용한다. 설정·셔터·녹화 버튼은 기능 연결 전까지 비활성화한다. 좁은 화면에서는 필터 이름을 설정 버튼 위로 이동한다. 우측 하단의 호박색 날짜는 레이아웃 미리보기로 표시하며 후속 날짜 옵션에서 출력 Canvas에 연결한다.
+
 #### 동작 정책
 
 - 마우스 움직임이 3초간 없으면 조작 UI를 부드럽게 숨긴다.
@@ -208,7 +212,7 @@ Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역
 
 ### 2.4 Screen 04 — Gesture Guide
 
-우측 상단 `!` 툴팁 버튼에서 팝오버를 열고 닫는다. 최초 진입 안내와 같은 콘텐츠를 재사용하며 인터랙션은 계속 동작한다.
+우측 상단 물음표 아이콘에서 팝오버를 열고 닫는다. 최초 진입 안내와 같은 콘텐츠를 재사용하며 인터랙션은 계속 동작한다.
 
 | 순서 | Label | Guide Text |
 |---|---|---|
@@ -217,7 +221,7 @@ Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역
 | 3 | let it float | Relax your lips or release your fingers. |
 | 4 | pop it | Touch a bubble with your index finger. |
 
-단축키: `Space — take a photo`, `R — start / stop recording`.
+저장과 녹화 단축키가 구현되면 `Space — take a photo`, `R — start / stop recording`를 안내한다.
 
 | 속성 | 값 |
 |---|---|

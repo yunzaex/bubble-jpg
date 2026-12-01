@@ -111,7 +111,8 @@ bubble-jpg/
 | 파일 | 역할 |
 |---|---|
 | `useCamera.ts` | 권한 요청, 영상 스트림 생명주기 |
-| `CameraCanvas.tsx` | 카메라 출력 |
+| `CameraScene.tsx` | 출력 및 디버그 Canvas, 지연 로딩과 재시도, 조작 UI 연결 |
+| `LandingScreen.tsx`, `GestureGuide.tsx`, `CameraControls.tsx` | 최초 진입, 재사용 제스처 그림과 팝오버, 활성 제어 및 후속 동작 연결점 |
 | `coordinateMapper.ts` | 크롭·반전 좌표 변환 |
 | `handTracker.ts`, `faceTracker.ts` | 손·얼굴 랜드마크 추출 |
 | `gestureDetector.ts`, `gestureMachine.ts` | 제스처 판정·상태 관리 |
@@ -188,7 +189,7 @@ interface CameraSettings {
 const DEFAULT_SETTINGS: CameraSettings = {
   filter: 'night-flash',
   grain: 0.45,
-  showDateStamp: false,
+  showDateStamp: true,
   mirrorCamera: true,
   soundEnabled: true,
 };
@@ -288,7 +289,7 @@ $$\|p-c\|\leq r$$
 
 - 최종 합성 Canvas의 현재 프레임을 `toBlob('image/jpeg', ...)`로 변환한다.
 - `captureStream()`과 `MediaRecorder`로 최종 Canvas의 영상을 녹화한다. `MediaRecorder.isTypeSupported()`로 지원 포맷을 확인하고 MP4 또는 WebM으로 다운로드한다.
-- UI는 Canvas 외부 DOM 요소로 배치해 저장 결과물에서 제외한다. 날짜만 옵션에 따라 Canvas에 합성한다.
+- UI는 Canvas 외부 DOM 요소로 배치해 저장 결과물에서 제외한다. Phase 3-A의 날짜는 DOM에서 레이아웃 미리보기로 표시하고, Phase 3의 후속 날짜 옵션은 출력 Canvas에 합성한다. 가이드 상태는 카메라 조작 컴포넌트가 소유하며 카메라와 추론 효과의 의존성과 독립적이다.
 - 현재 보이는 크롭을 그대로 저장하는 WYSIWYG 방식. 4:3 강제하지 않음.
 - 마이크 접근을 요청하지 않는다. 효과음의 영상 녹화 포함 여부는 이전 설계에서 확정하지 않았으므로 구현 전 결정한다.
 - 다운로드용 Object URL 등 임시 리소스를 정리한다. 브라우저 설정에 따라 다운로드 위치를 선택해야 할 수 있다.

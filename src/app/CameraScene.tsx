@@ -4,16 +4,22 @@ import { startScene } from "../engine/scene";
 import type { RendererStatus } from "../engine/scene";
 import { GestureTracker } from "../features/gestures/gestureTracker";
 import type { DiagnosticSession } from "../features/diagnostics/diagnosticSession";
+import { filterPresets } from "../features/filters/filterPresets";
+import type { FilterId } from "../features/filters/filterPresets";
 import { FilterLab } from "./FilterLab";
+import { CameraControls } from "./CameraControls";
+import { CameraError, CameraLoading } from "./CameraFeedback";
 
 type TrackingStatus = "loading" | "ready" | "error";
 
 export function CameraScene({
   videoRef,
   diagnostics,
+  onStop,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   diagnostics?: DiagnosticSession;
+  onStop: () => void;
 }) {
   const debugEnabled = Boolean(diagnostics);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -25,6 +31,8 @@ export function CameraScene({
   const [tracking, setTracking] = useState<TrackingStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const [renderError, setRenderError] = useState(false);
+  const [renderAttempt, setRenderAttempt] = useState(0);
+  const [filter, setFilter] = useState<FilterId>("night-flash");
   const [renderer, setRenderer] = useState<RendererStatus>("loading");
   const preferWebGL = renderer === "webgl2" || renderer === "context-lost" || renderer === "render-failed";
 
@@ -49,7 +57,7 @@ export function CameraScene({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRenderError(true);
     }
-  }, [videoRef, diagnostics]);
+  }, [videoRef, diagnostics, renderAttempt]);
 
   useEffect(() => {
     const scene = sceneRef.current;
@@ -106,7 +114,7 @@ export function CameraScene({
       scene.setTracking();
       diagnostics?.report("tracking", { action: "stopped" });
     };
-  }, [attempt, videoRef, diagnostics]);
+  }, [attempt, renderAttempt, videoRef, diagnostics]);
 
   return (
     <>
@@ -142,7 +150,10 @@ export function CameraScene({
         </>
       )}
       {import.meta.env.DEV && debugEnabled && !renderError && (
-        <FilterLab onChange={(settings) => sceneRef.current?.setFilter(settings)} />
+        <FilterLab onChange={(settings) => {
+          sceneRef.current?.setFilter(settings);
+          setFilter(settings.preset);
+        }} />
       )}
       {import.meta.env.DEV && debugEnabled && (
         <div className="renderer-controls">
@@ -163,36 +174,16 @@ export function CameraScene({
           </output>
         </div>
       )}
-      {renderError ? (
-        <p className="scene-note" role="alert">
-          The camera preview needs Canvas 2D support.
-        </p>
-      ) : (
-        <>
-          <p className="scene-note pointer-events-none">
-            Click or tap to make a bubble
-          </p>
-          {tracking === "loading" && (
-            <p className="tracking-notice" role="status">
-              Loading hand and face tracking…
-            </p>
-          )}
-          {tracking === "error" && (
-            <div className="tracking-notice flex flex-wrap items-center justify-center gap-2">
-              <p role="status">Hand and face tracking is unavailable.</p>
-              <button
-                className="underline underline-offset-3"
-                onClick={() => {
-                  setTracking("loading");
-                  setAttempt((value) => value + 1);
-                }}
-              >
-                Retry tracking
-              </button>
-            </div>
-          )}
-        </>
-      )}
+      {renderError && <CameraError preview onRetry={() => {
+        setRenderError(false);
+        setRenderAttempt((value) => value + 1);
+      }} />}
+      {!renderError && tracking === "loading" && <CameraLoading />}
+      {!renderError && tracking === "error" && <CameraError onRetry={() => {
+        setTracking("loading");
+        setAttempt((value) => value + 1);
+      }} />}
+      <CameraControls filter={filterPresets[filter].name} onStop={onStop} />
     </>
   );
 }

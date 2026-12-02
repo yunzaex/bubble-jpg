@@ -75,6 +75,7 @@ export function startScene(
   debug?: { performance: HTMLOutputElement; gesture: HTMLOutputElement; bubbles: HTMLOutputElement; layer: HTMLCanvasElement },
   diagnostics?: DiagnosticSession,
   onRendererStatus?: (status: RendererStatus) => void,
+  onPop?: () => void,
 ) {
   const output = canvas.getContext('2d', { alpha: false })
   if (!output) throw new Error('Canvas 2D is unavailable')
@@ -90,7 +91,7 @@ export function startScene(
     dateFontReady = fonts.length > 0
   }).catch(() => { /* Keep the frame usable if the font cannot load. */ })
   let filterPath = 'Waiting for input'
-  const bubbles = new BubbleInteraction(undefined, diagnostics)
+  const bubbles = new BubbleInteraction(undefined, diagnostics, onPop)
   const renderer = new CanvasBubbleRenderer(diagnostics)
   let webgl: WebGLBubbleRenderer | undefined
   let preferWebGL = true

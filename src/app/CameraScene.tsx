@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { startScene } from "../engine/scene";
 import type { RendererStatus } from "../engine/scene";
@@ -13,6 +13,7 @@ import { CameraError, CameraLoading } from "./CameraFeedback";
 import { serviceFilter } from "../features/settings/settings";
 import type { CameraSettings } from "../features/settings/settings";
 import { useCapture } from "../features/capture/useCapture";
+import { SoundEffects } from "../features/camera/soundEffects";
 
 type TrackingStatus = "loading" | "ready" | "error";
 
@@ -32,6 +33,18 @@ export function CameraScene({
   const debugEnabled = Boolean(diagnostics);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const capture = useCapture(canvasRef, videoRef, settings.showDateStamp);
+  const [sounds] = useState(() => new SoundEffects());
+  const playSound = useCallback((effect: "pop" | "photo" | "record-start" | "record-stop") => sounds.play(effect), [sounds]);
+  const unlockSound = useCallback(() => sounds.unlock(), [sounds]);
+  useEffect(() => { sounds.setEnabled(settings.soundEnabled); }, [settings.soundEnabled, sounds]);
+  useEffect(() => () => sounds.dispose(), [sounds]);
+  const recordingWasActive = useRef(false);
+  useEffect(() => {
+    const recording = capture.status === "recording";
+    if (recording && !recordingWasActive.current) playSound("record-start");
+    else if (!recording && recordingWasActive.current) playSound("record-stop");
+    recordingWasActive.current = recording;
+  }, [capture.status, playSound]);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const debugRef = useRef<HTMLOutputElement>(null);
   const gestureRef = useRef<HTMLOutputElement>(null);
@@ -56,7 +69,7 @@ export function CameraScene({
       const debug = debugRef.current && gestureRef.current && bubbleDebugRef.current && overlayRef.current
         ? { performance: debugRef.current, gesture: gestureRef.current, bubbles: bubbleDebugRef.current, layer: overlayRef.current }
         : undefined;
-      const scene = startScene(canvas, video, debug, diagnostics, debug ? setRenderer : undefined);
+      const scene = startScene(canvas, video, debug, diagnostics, debug ? setRenderer : undefined, () => playSound("pop"));
       sceneRef.current = scene;
       return () => {
         scene.stop();
@@ -68,7 +81,7 @@ export function CameraScene({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRenderError(true);
     }
-  }, [videoRef, diagnostics, renderAttempt]);
+  }, [videoRef, diagnostics, renderAttempt, playSound]);
 
   // Update the running scene; settings never own camera/model/RAF lifecycles.
   useEffect(() => {
@@ -149,7 +162,8 @@ export function CameraScene({
           );
         }}
         onKeyDown={(event) => {
-          if (event.key !== " " && event.key !== "Enter") return;
+          if (event.key === " ") return;
+          if (event.key !== "Enter") return;
           event.preventDefault();
           if (event.repeat) return;
           const { clientWidth, clientHeight } = event.currentTarget;
@@ -201,8 +215,9 @@ export function CameraScene({
       }} />}
       {capture.flash && <div className="capture-flash" aria-hidden="true" />}
       <CameraControls filter={filterPresets[activeFilter.preset].name} onStop={() => { void capture.stop().then(onStop); }}
-        onCapture={() => { void capture.photo(); }} onRecord={() => { void capture.record(); }}
+        onCapture={() => { void capture.photo(); }} onRecord={() => { void capture.record(); }} onSound={playSound} onPopSoundUnlock={unlockSound}
         captureStatus={capture.status} photoBusy={capture.photoBusy} elapsed={capture.elapsed} message={capture.message}
+        canAutoHide={tracking === "ready" && !renderError}
         settings={settings} onSettingsChange={(next) => {
           // Any explicit service settings action returns from the temporary lab preview.
           setLab(null);

@@ -96,7 +96,7 @@ test('settings apply immediately, contain focus, persist, reset and keep the sam
   await expect(dialog.getByRole('slider')).toHaveValue('0.01')
   await dialog.getByRole('switch', { name: 'Date stamp' }).uncheck()
   await dialog.getByRole('switch', { name: 'Mirror camera' }).uncheck()
-  await expect(dialog.getByRole('switch', { name: /Sound effects/ })).toBeDisabled()
+  await expect(dialog.getByRole('switch', { name: /Sound effects/ })).toBeEnabled()
   const desired = { ...DEFAULT_SETTINGS, filter: 'daydream', grain: 0.01, showDateStamp: false, mirrorCamera: false }
   await expect.poll(() => stored(page)).toEqual(desired)
   await page.keyboard.press('Escape')

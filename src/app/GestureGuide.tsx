@@ -76,6 +76,7 @@ export function GestureGuide({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <GestureSteps />
+        <p className="guide-shortcuts">Space photo · R record · F fullscreen<br />H controls · G guide · S settings · Esc close</p>
       </section>
     </>
   );

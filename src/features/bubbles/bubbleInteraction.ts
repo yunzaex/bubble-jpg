@@ -43,7 +43,7 @@ export class BubbleInteraction {
   private pops: BubblePop[] = []
   lastHit?: Point
 
-  constructor(private config = bubbleInteractionConfig, private diagnostics?: DiagnosticSession) {}
+  constructor(private config = bubbleInteractionConfig, private diagnostics?: DiagnosticSession, private onPop?: () => void) {}
 
   spawn(x: number, y: number, source: BubbleSource = 'pointer') {
     const reserved = this.growing ? 1 : 0
@@ -189,6 +189,7 @@ export class BubbleInteraction {
         const contact = segmentCircleHit(start, end, bubble)
         if (!contact) continue
         this.field.remove(bubble)
+        this.onPop?.()
         if (this.diagnostics) this.diagnostics.report('bubble', {
           action: 'popped', ...this.diagnostics.bubbleInfo(bubble), radius: bubble.radius,
         })

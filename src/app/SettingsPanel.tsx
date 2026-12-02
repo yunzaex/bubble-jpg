@@ -79,9 +79,10 @@ export function SettingsPanel({ settings, onChange, onClose }: {
           <input type="checkbox" role="switch" checked={settings.mirrorCamera}
             onChange={(event) => onChange({ ...settings, mirrorCamera: event.target.checked })} />
         </label>
-        <label className="settings-toggle settings-unavailable">
-          <span><Volume2 size={18} strokeWidth={1.65} aria-hidden="true" /><span>Sound effects<small id="sound-pending">Coming soon</small></span></span>
-          <input type="checkbox" role="switch" checked={settings.soundEnabled} disabled aria-describedby="sound-pending" />
+        <label className="settings-toggle">
+          <span><Volume2 size={18} strokeWidth={1.65} aria-hidden="true" />Sound effects</span>
+          <input type="checkbox" role="switch" checked={settings.soundEnabled}
+            onChange={(event) => onChange({ ...settings, soundEnabled: event.target.checked })} />
         </label>
       </div>
       <button type="button" className="settings-reset" onClick={() => onChange({ ...DEFAULT_SETTINGS })}>

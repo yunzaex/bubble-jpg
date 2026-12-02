@@ -112,6 +112,9 @@ button:focus-visible { outline-offset: 4px; }
   column-gap: 8px;
   padding: 0 var(--edge-right) var(--edge-bottom) var(--edge-left);
 }
+.camera-controls { opacity: 1; transition: opacity 220ms ease-out, visibility 220ms ease-out; }
+.camera-controls.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.camera-stage:fullscreen { width: 100vw; height: 100dvh; min-height: 100dvh; background: var(--camera-bg); }
 .camera-capture {
   display: grid;
   grid-template-columns: 40px 56px 40px;
@@ -167,6 +170,7 @@ button:focus-visible { outline-offset: 4px; }
 .guide-steps svg { width: 42px; }
 .guide-steps h3 { font-size: 13px; font-weight: 500; line-height: 20px; }
 .guide-steps p { color: var(--camera-secondary); font-size: 12px; line-height: 18px; }
+.guide-shortcuts { margin-top: 16px; border-top: 1px solid var(--camera-border); padding-top: 12px; color: var(--camera-muted); font-size: 11px; line-height: 18px; }
 @keyframes guide-open { from { opacity: 0; transform: translateY(-4px); } }
 
 .camera-loading { background: var(--camera-overlay); }
@@ -202,7 +206,7 @@ button:focus-visible { outline-offset: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .camera-spinner, .gesture-guide { animation: none; }
-  .landing-bubbles, .icon-control, .start-button { transition: none; }
+  .landing-bubbles, .icon-control, .start-button, .camera-controls { transition: none; }
 }
 
 .debug-panel {

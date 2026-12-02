@@ -51,6 +51,10 @@ test('shows the landing, permission prompt, denial and a successful retry withou
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'bubble.jpg' })).toBeVisible()
   await expect(page.getByText('your camera stays on your device.')).toBeVisible()
+  const creator = page.getByRole('link', { name: 'yunzaex on GitHub (opens in a new tab)' })
+  await expect(creator).toHaveAttribute('href', 'https://github.com/yunzaex')
+  await expect(creator).toHaveAttribute('target', '_blank')
+  await expect(creator).toHaveAttribute('rel', 'noopener noreferrer')
   for (const label of ['make a circle', 'blow a bubble', 'pop it']) {
     await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible()
   }
@@ -68,6 +72,7 @@ test('shows the landing, permission prompt, denial and a successful retry withou
   for (const label of ['Take a photo', 'Record video']) {
     await expect(page.getByRole('button', { name: label })).toBeEnabled()
   }
+  await expect(page.getByRole('link', { name: 'yunzaex on GitHub (opens in a new tab)' })).toHaveCount(0)
   await expect(page.getByLabel('Performance and tracking')).toHaveCount(0)
   await expect(page.getByText('Filter Lab', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Renderer lab', { exact: true })).toHaveCount(0)
@@ -165,6 +170,8 @@ test('camera shortcuts, fullscreen, manual controls visibility and idle hide wor
   await page.getByRole('button', { name: 'Make a bubble' }).focus()
   const [photo] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Space')])
   expect(photo.suggestedFilename()).toMatch(/^bubble-jpg_.*\.jpg$/)
+  // The scene button stays focused after the photo shortcut; global shortcuts intentionally ignore focused buttons.
+  await page.evaluate(() => { document.body.tabIndex = -1; document.body.focus() })
   await page.keyboard.press('r')
   await expect(page.getByRole('button', { name: 'Stop recording' })).toBeVisible()
   await page.keyboard.press('r')

@@ -35,8 +35,11 @@ button:focus-visible { outline-offset: 4px; }
   transition: opacity 400ms ease-out;
 }
 .landing-bubbles[data-visible="true"] { opacity: 0.8; }
-.landing-screen { padding-block: max(32px, 8vh); }
+.landing-screen { position: relative; padding-block: max(32px, 8vh) 72px; }
 .landing-content { width: min(100%, 560px); }
+.landing-credit { position: absolute; inset-inline: 0; bottom: 24px; color: var(--camera-muted); font-size: 12px; line-height: 18px; }
+.landing-credit a { color: inherit; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color 120ms ease-out; }
+.landing-credit a:hover, .landing-credit a:focus-visible { text-decoration-color: currentColor; }
 .landing-brand { font-size: clamp(44px, 11vw, 64px); line-height: 1.19; }
 .landing-tagline {
   margin-top: 8px;
@@ -204,9 +207,15 @@ button:focus-visible { outline-offset: 4px; }
   .camera-error { max-width: calc(100% - 24px); }
 }
 
+@media (max-height: 620px) {
+  .landing-screen { padding-block: 20px 68px; }
+  .landing-steps { margin-block: 20px 20px; }
+  .landing-steps svg { width: 42px; height: 38px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .camera-spinner, .gesture-guide { animation: none; }
-  .landing-bubbles, .icon-control, .start-button, .camera-controls { transition: none; }
+  .landing-bubbles, .landing-credit a, .icon-control, .start-button, .camera-controls { transition: none; }
 }
 
 .debug-panel {

@@ -36,6 +36,9 @@ export function LandingScreen({
         )}
         <p className="privacy-note">your camera stays on your device.</p>
       </div>
+      <footer className="landing-credit" aria-label="Creator credit">
+        made by <a href="https://github.com/yunzaex" target="_blank" rel="noopener noreferrer" aria-label="yunzaex on GitHub (opens in a new tab)">yunzaex</a>
+      </footer>
     </section>
   );
 }

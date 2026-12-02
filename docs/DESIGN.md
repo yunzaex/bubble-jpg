@@ -141,6 +141,8 @@ Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역
 │                 [ enable camera → ]                 │
 │          your camera stays on your device.          │
 │                                                     │
+│                 made by yunzaex                     │
+│                                                     │
 │                                                     │
 └─────────────────────────────────────────────────────┘
 ```
@@ -152,6 +154,7 @@ Lucide Icons. 기본 아이콘 20px, 선 굵기 1.5~1.75px, 최소 클릭 영역
 | Gesture Guide | 3개 제스처 가로 배치, 단색 손동작 일러스트 또는 짧은 반복 애니메이션 |
 | CTA | `enable camera`, 높이 48px |
 | Privacy Notice | `your camera stays on your device.` |
+| Creator Credit | 랜딩 하단 중앙, Inter 12px muted text로 `made by yunzaex` 표시. `yunzaex`는 공개 GitHub 프로필로 연결하고 새 탭·보안 속성을 적용한다. 약 24px 하단 간격을 기준으로 작은 뷰포트에서도 겹치지 않게 배치한다. 카메라 화면과 내보낸 사진·영상에는 표시하지 않는다. |
 
 Phase 3-A에서는 기존 재질의 비눗방울을 랜딩 가장자리에 배치하고 카메라 진입 시 400ms 동안 페이드아웃한다. 로고와 태그라인은 중앙에 두고, 세 개 제스처 그림 아래에 CTA와 개인정보 안내를 배치한다. 가운데 항목에 분리 힌트를 표시하며 동작 감소 설정에서는 방울을 정적으로 그린다.
 

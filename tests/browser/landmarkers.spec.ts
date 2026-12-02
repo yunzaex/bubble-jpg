@@ -88,6 +88,8 @@ test('detects two hands and a face together and restarts after releasing the cam
   const track = await page.locator('video').evaluateHandle((video: HTMLVideoElement) => (
     (video.srcObject as MediaStream).getVideoTracks()[0]
   ))
+  // The performance sampling can outlast the 3-second idle hide; real users reveal controls by moving the pointer.
+  await page.mouse.move(20, 20)
   await page.getByRole('button', { name: 'Stop camera' }).click()
   await expect.poll(() => track.evaluate((cameraTrack) => cameraTrack.readyState)).toBe('ended')
   await enable.click()

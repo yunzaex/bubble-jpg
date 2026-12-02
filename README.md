@@ -74,12 +74,6 @@ Chrome과 Safari를 우선 대상으로 합니다. 현재 기록된 자동 브�
 
 개발용 HUD, Filter Lab, Renderer Lab 및 진단 패널은 프로덕션 빌드에 포함되지 않도록 개발 모드로 제한되어 있습니다.
 
-## Vercel 배포 준비
-
-현재 배포 URL은 아직 없습니다. Vercel에서 Git 저장소를 연결한 뒤 Framework Preset을 **Vite**, Build Command를 `npm run build`, Output Directory를 `dist`로 설정하고 Node.js 20.19+ 또는 22.12+를 선택합니다. 별도 환경변수나 `vercel.json`은 필요하지 않습니다. preview URL은 HTTPS여야 카메라 권한을 사용할 수 있습니다.
-
-배포 URL이 정해지면 이 README의 배포 링크와 `index.html`의 `og:image`·`twitter:image`를 공개 절대 HTTPS URL로 갱신하고 `og:url`/canonical을 설정합니다. Vercel production preview에서 전체 기능 및 공유 이미지가 외부에서 열리는지 확인한 뒤 공개합니다. 자세한 검증 한계는 [docs/QUALITY.md](docs/QUALITY.md)를 참고하세요.
-
 ## 기술 및 자산 출처
 
 - [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) (Apache-2.0) — 브라우저 손·얼굴 추적. 모델은 Google Cloud Storage에서 로드됩니다.
@@ -88,8 +82,3 @@ Chrome과 Safari를 우선 대상으로 합니다. 현재 기록된 자동 브�
 - `public/og-bubble.jpg`는 이 프로젝트를 위해 생성한 비눗방울 브랜드 이미지이며 실제 웹캠 이미지를 포함하지 않습니다. 파비콘은 저장소에서 만든 SVG입니다.
 
 저장소의 구체적인 의존성 버전과 라이선스 메타데이터는 `package-lock.json` 및 각 패키지 배포 정보를 참조하세요.
-
-## 문서
-
-- [제품 요구사항](docs/PRD.md) · [디자인 시스템](docs/DESIGN.md) · [아키텍처](docs/ARCHITECTURE.md)
-- [렌더링](docs/RENDERING.md) · [품질 기준과 테스트 절차](docs/QUALITY.md) · [개발 태스크 및 상태](docs/TASKS.md)
